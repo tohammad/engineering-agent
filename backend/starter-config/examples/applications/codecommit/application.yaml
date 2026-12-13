@@ -1,0 +1,27 @@
+id: claims
+name: Claims Processing
+enabled: true
+
+projects:
+  - CLM
+
+scm:
+  provider: codecommit
+  # Defaults to AWS_REGION.
+  region: us-east-1
+
+default_branch: main
+# A Cursor Cloud Agent cannot clone CodeCommit, so keep this local.
+execution: local
+
+conventions:
+  branch: "{key}"
+  commit_message: "{key}: {message}"
+
+repositories:
+  - name: claims-api
+    stack: python
+    role: Claims intake API. FastAPI, SQLAlchemy, pytest.
+  - name: claims-worker
+    stack: python
+    role: Claim adjudication worker. Celery, Redis.

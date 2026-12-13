@@ -1,0 +1,48 @@
+{
+  "name": "engineering-agent-backend",
+  "private": true,
+  "type": "module",
+  "description": "Takes tracker stories through impact analysis, implementation, developer testing, and a pull request on Bitbucket, GitHub, GitLab, or AWS CodeCommit.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "agent": "tsx src/interfaces/cli/run.ts",
+    "agent:listen": "tsx src/interfaces/server/index.ts",
+    "account": "tsx src/interfaces/cli/account.ts",
+    "usage": "tsx src/interfaces/cli/usage.ts",
+    "notify": "tsx src/interfaces/cli/notify.ts",
+    "whatsapp": "tsx src/interfaces/cli/whatsapp.ts",
+    "teams-app": "tsx src/interfaces/cli/teams-app.ts",
+    "jenkins": "tsx src/interfaces/cli/jenkins.ts",
+    "services": "tsx src/interfaces/cli/services.ts",
+    "isolation": "tsx src/interfaces/cli/isolation.ts",
+    "pr-review": "tsx src/interfaces/cli/pr-review.ts",
+    "groom": "tsx src/interfaces/cli/groom.ts",
+    "epic": "tsx src/interfaces/cli/epic.ts",
+    "test-db": "tsx src/interfaces/cli/test-db.ts",
+    "publish-docs": "tsx src/interfaces/cli/publish-docs.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "docs:agents": "tsx src/interfaces/cli/about-docs.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.291",
+    "@cursor/sdk": "^1.0.18",
+    "@node-saml/node-saml": "5.2.0",
+    "ws": "^8.23.0",
+    "yaml": "^2.8.1"
+  },
+  "optionalDependencies": {
+    "@aws-sdk/client-cloudwatch-logs": "^3.1153.0",
+    "@aws-sdk/client-codecommit": "^3.1149.0",
+    "mongodb": "^6.21.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}

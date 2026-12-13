@@ -1,0 +1,6 @@
+id: mongodb
+kind: database
+driver: mongodb
+label: MongoDB
+url_env: MONGODB_URL
+description: Application database. The connection string stays in MONGODB_URL and is not shown to the agent.

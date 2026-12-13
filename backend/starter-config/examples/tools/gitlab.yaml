@@ -1,0 +1,8 @@
+id: gitlab
+kind: scm
+provider: gitlab
+label: GitLab
+namespace: acme/platform
+description: GitLab group.
+# token_env: GITLAB_TOKEN
+# web_url: https://gitlab.example.com

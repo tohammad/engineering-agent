@@ -1,0 +1,20 @@
+# Test installation. Mirrors a real one: a product name, Jira, and custom output folder names.
+product:
+  name: Acme Engineering Agent
+tracker:
+  type: jira
+  base_url: ${JIRA_BASE_URL}
+  key_pattern: "[A-Z][A-Z0-9]+-\\d+"
+workspace:
+  root: ${AGENT_WORKSPACE:-../..}
+outputs:
+  impact_analysis: impact_analysis
+  subtasks: Stories and Subtasks
+  pull_requests: PRs
+  integration_tests: integration_tests
+state:
+  dir: .agent-runs
+server:
+  port: ${PORT:-8787}
+  token: ${MOBILE_TRIGGER_TOKEN:-}
+  ui_dist: ../ui/dist

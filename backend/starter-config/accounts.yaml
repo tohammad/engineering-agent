@@ -1,0 +1,15 @@
+# Agent accounts. Each one names its engine and the backend/.env variable that holds its API key.
+# engine: cursor runs the Cursor agent (local SDK, or a Cloud Agent with --cloud).
+# engine: claude runs the Claude Agent SDK on this machine against the workspace checkouts.
+# Switch the saved default with: npm run account -- <id>
+accounts:
+  - id: cursor
+    email: you@example.com
+    api_key_env: CURSOR_API_KEY
+    engine: cursor
+  - id: claude
+    email: you@example.com
+    api_key_env: ANTHROPIC_API_KEY
+    engine: claude
+
+default: claude

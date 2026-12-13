@@ -1,0 +1,44 @@
+id: platform
+name: Platform Services
+enabled: true
+
+projects:
+  - PLAT
+
+scm:
+  provider: gitlab
+  # Group path, including subgroups, that holds the repositories.
+  namespace: acme/platform
+  # Self-managed GitLab only. The API defaults to <web_url>/api/v4.
+  # web_url: https://gitlab.example.com
+  # Defaults to GITLAB_TOKEN.
+  # token_env: GITLAB_TOKEN_PLATFORM
+
+default_branch: main
+execution: local
+
+conventions:
+  branch: "{key}"
+  commit_message: "[{key}] {message}"
+
+repositories:
+  - name: billing-service
+    stack: java-spring
+    role: Billing and invoicing. Spring Boot, Gradle, Postgres.
+  - name: notification-service
+    stack: go
+    role: Email and push notifications. Go, Kafka consumer.
+
+integration_testing:
+  services:
+    - name: stack
+      command: docker compose -f docker-compose.test.yml up
+      ready_pattern: "billing-service.*Started"
+      timeout_seconds: 300
+  suites:
+    - name: billing-integration
+      repository: billing-service
+      command: ./gradlew integrationTest
+    - name: notification-integration
+      repository: notification-service
+      command: go test -tags=integration ./...

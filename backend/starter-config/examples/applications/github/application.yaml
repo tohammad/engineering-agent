@@ -1,0 +1,66 @@
+id: storefront
+name: Storefront
+enabled: true
+
+# Stories such as SHOP-1024 run against this application.
+projects:
+  - SHOP
+
+scm:
+  provider: github
+  # GitHub user or organization that owns the repositories.
+  namespace: acme
+  # GitHub Enterprise Server only:
+  # web_url: https://github.example.com
+  # api_url: https://github.example.com/api/v3
+  # Defaults to GITHUB_TOKEN. Name another variable to give this application its own token.
+  # token_env: GITHUB_TOKEN_STOREFRONT
+
+default_branch: main
+execution: local
+
+conventions:
+  branch: "feature/{key}"
+  commit_message: "{key}: {message}"
+
+repositories:
+  - name: storefront-web
+    stack: nextjs
+    role: Customer-facing storefront. Next.js, Tailwind, Playwright.
+  - name: storefront-api
+    stack: node
+    role: REST API for catalog, cart, and checkout. Fastify, Prisma, Postgres.
+    # Checkout folder relative to workspace.root, when it differs from the name.
+    # path: services/storefront-api
+
+# Runs after developer testing. The agent first adds Playwright and API tests for the story's acceptance
+# criteria, then the orchestrator starts the services, runs every suite, and sends failures back to the agent.
+integration_testing:
+  write_tests: true
+  max_fix_attempts: 2
+  # stop: a run with failing suites stops before the pull request. continue: record it and carry on.
+  on_failure: stop
+  services:
+    - name: api
+      repository: storefront-api
+      command: npm run dev
+      ready_url: http://localhost:4000/health
+      timeout_seconds: 120
+      env:
+        DATABASE_URL: postgres://localhost:5432/storefront_test
+    - name: web
+      repository: storefront-web
+      command: npm run dev -- --port 3000
+      ready_url: http://localhost:3000
+  suites:
+    - name: web-e2e
+      type: playwright            # adds JSON and HTML reporters and reads the results
+      repository: storefront-web
+      # command defaults to: npx playwright test
+      setup: npx playwright install chromium
+      base_url: http://localhost:3000   # passed as PLAYWRIGHT_BASE_URL and BASE_URL
+      timeout_minutes: 30
+    - name: api-integration
+      type: command               # passes when the command exits 0
+      repository: storefront-api
+      command: npm run test:integration

@@ -1,0 +1,14 @@
+accounts:
+  - id: official
+    email: dev@example.com
+    api_key_env: CURSOR_API_KEY_OFFICIAL
+    engine: cursor
+  - id: personal
+    email: dev.personal@example.com
+    api_key_env: CURSOR_API_KEY_PERSONAL
+    engine: cursor
+  - id: claude
+    email: dev@example.com
+    api_key_env: ANTHROPIC_API_KEY
+    engine: claude
+default: official

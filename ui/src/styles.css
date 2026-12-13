@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/* Dark is a class on <html>, set from the person's choice or the system, so it can be switched by hand. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic tokens. Utilities such as bg-surface and text-muted read these, and the dark theme swaps them. */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  --color-brand-50: #ecf8f4;
+  --color-brand-100: #d0eee3;
+  --color-brand-500: #129174;
+  --color-brand-600: #0f6e56;
+  --color-brand-700: #0c5946;
+  --color-on-brand: #ffffff;
+
+  --color-canvas: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-subtle: #f8f9fb;
+  --color-line: #e3e6eb;
+  --color-line-strong: #cfd4dc;
+  --color-ink: #141a23;
+  --color-muted: #5b6575;
+  --color-faint: #8a93a2;
+
+  --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+  --animate-indeterminate: indeterminate 1.6s ease-in-out infinite;
+  --animate-flash: flash-in 0.25s ease-out;
+  --animate-walk: walk 0.9s ease-in-out infinite;
+  --animate-sway: sway 2.4s ease-in-out infinite;
+  --animate-shake: shake 0.5s ease-in-out infinite;
+  --animate-pop: pop 0.5s ease-out;
+  @keyframes walk {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-3px) rotate(2deg); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-1.5px); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    70% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  @keyframes flash-in {
+    0% { opacity: 0; transform: translateY(12px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes indeterminate {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+}
+
+@layer base {
+  :root.dark {
+    --color-brand-50: #0d2a22;
+    --color-brand-100: #12382d;
+    --color-brand-500: #2fbf98;
+    --color-brand-600: #22a483;
+    --color-brand-700: #5fd4b2;
+    --color-on-brand: #04140f;
+    --color-canvas: #0d1117;
+    --color-surface: #151b23;
+    --color-subtle: #1b222c;
+    --color-line: #262f3b;
+    --color-line-strong: #344050;
+    --color-ink: #e8ecf1;
+    --color-muted: #a2acba;
+    --color-faint: #717c8c;
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgb(16_24_40/0.04),0_4px_12px_-6px_rgb(16_24_40/0.06)];
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-ink;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-xs leading-relaxed text-muted;
+  }
+
+  .input {
+    @apply placeholder:font-sans mt-1.5 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink shadow-xs transition placeholder:text-faint hover:border-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-500/15 focus:outline-none;
+  }
+
+  .input-invalid {
+    @apply border-red-400 focus:border-red-500 focus:ring-red-500/15;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-[var(--color-on-brand)] shadow-xs hover:bg-brand-700 hover:shadow-sm active:translate-y-px dark:hover:bg-brand-500;
+  }
+
+  .btn-secondary {
+    @apply border border-line-strong bg-surface text-ink shadow-xs hover:bg-subtle;
+  }
+
+  .btn-ghost {
+    @apply px-2.5 text-muted hover:bg-subtle hover:text-ink;
+  }
+
+  .option-card {
+    @apply relative flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-3 transition hover:border-line-strong has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-500 has-disabled:cursor-not-allowed has-disabled:opacity-55 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md border border-line bg-subtle px-2 py-0.5 text-xs font-medium text-muted;
+  }
+
+  .chip-on {
+    @apply border-brand-600 bg-brand-600 font-semibold text-[var(--color-on-brand)] ring-2 ring-brand-500/40 hover:bg-brand-700 dark:hover:bg-brand-500;
+  }
+
+  .section-title {
+    @apply text-xs font-semibold tracking-wider text-faint uppercase;
+  }
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #3a4554 transparent;
+}
+
+/* Printing a screen (Save as PDF): the page is a normal flowing document, light, without the menu and floating controls. */
+@media print {
+  :root, :root.dark {
+    color-scheme: light;
+    --color-canvas: #fff;
+    --color-surface: #fff;
+    --color-subtle: #f3f4f6;
+    --color-line: #d1d5db;
+    --color-line-strong: #9ca3af;
+    --color-ink: #111827;
+    --color-muted: #374151;
+    --color-faint: #6b7280;
+  }
+  html, body { height: auto !important; background: #fff !important; }
+  .h-dvh, .min-h-dvh { height: auto !important; min-height: 0 !important; }
+  .overflow-hidden, .overflow-y-auto, .overflow-auto { overflow: visible !important; }
+  aside, header.lg\:hidden, .fixed, .no-print { display: none !important; }
+  .print-keep { break-inside: avoid; }
+  h2, h3, h4 { break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
+}

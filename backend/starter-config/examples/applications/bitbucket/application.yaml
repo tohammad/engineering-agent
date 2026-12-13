@@ -1,0 +1,49 @@
+id: payments
+name: Payments
+enabled: true
+
+# Stories such as PAY-210 run against this application.
+projects:
+  - PAY
+
+# Used only when a story's project matches no application.
+routing_keywords:
+  - payments
+  - invoice
+
+scm:
+  provider: bitbucket
+  # Bitbucket workspace that owns the repositories.
+  namespace: acme-team
+  # Defaults to BITBUCKET_EMAIL and BITBUCKET_API_TOKEN. Name other variables for this application only.
+  # user_env: BITBUCKET_EMAIL_PAYMENTS
+  # token_env: BITBUCKET_API_TOKEN_PAYMENTS
+
+default_branch: master
+
+# local: the agent edits the checkouts in workspace.root on this machine.
+# cloud: a Cursor Cloud Agent clones the repositories. Force either with --local or --cloud.
+execution: local
+
+conventions:
+  branch: "{key}"
+  commit_message: "{key}: {message}"
+
+instructions: instructions.md
+
+repositories:
+  - name: payments-api
+    stack: nestjs
+    role: Payment intents, refunds, and webhooks. NestJS, TypeORM, Postgres, Kafka producer.
+  - name: payments-dashboard
+    stack: react
+    role: Merchant dashboard. React, Vite, React Query.
+  - name: ledger
+    stack: go
+    role: Double-entry ledger service. Go, gRPC.
+
+# With no suites listed the agent finds and runs the repositories' own integration and end-to-end suites.
+integration_testing:
+  max_fix_attempts: 2
+  on_failure: stop
+  suites: []
