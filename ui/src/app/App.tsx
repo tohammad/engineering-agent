@@ -23,6 +23,7 @@ import { Commands } from "../features/commands/Commands";
 import { Deploy } from "../features/deploy/Deploy";
 import { Timesheet } from "../features/timesheet/Timesheet";
 import { Traces } from "../features/traces/Traces";
+import { Kafka } from "../features/kafka/Kafka";
 import { Usage, UsageBanner, UsageDialog, UsageNotice, useUsageStatus } from "../features/usage/Usage";
 import { SecretsDialog, SecurityBanner } from "../features/security/SecurityNotice";
 import { Guide } from "../features/guide/Guide";
@@ -774,6 +775,7 @@ export function App() {
           {view === "deploy" ? <div className="mx-auto w-full max-w-5xl px-4 py-6"><Deploy token={token} applicationId={workingApp} applicationName={workingName} /></div> : null}
           {view === "commands" ? <div className="mx-auto w-full max-w-5xl px-4 py-6"><Commands token={token} applicationId={workingApp} applicationName={workingName} /></div> : null}
           {view === "timesheet" ? <div className="mx-auto w-full max-w-5xl px-4 py-6"><ScreenHelp onOpen={() => openScreenGuide("timesheet")} /><Timesheet token={token} catalog={catalog} applicationId={workingApp} openedJobId={timesheetJob} onStarted={() => void refreshWork()} onOpenTasks={() => showView("tasks")} /></div> : null}
+          {view === "kafka" ? <div className="mx-auto w-full max-w-7xl px-4 py-6"><Kafka token={token} applicationName={workingName} /></div> : null}
           {view === "traces" ? <div className="mx-auto w-full max-w-6xl px-4 py-6"><Traces token={token} /></div> : null}
           {view === "about" ? <div className="mx-auto w-full max-w-6xl px-4 py-6"><ScreenHelp onOpen={() => openScreenGuide("about")} /><About token={token} /></div> : null}
           {view === "roadmap" ? <div className="mx-auto w-full max-w-6xl px-4 py-6"><ScreenHelp onOpen={() => openScreenGuide("roadmap")} /><Roadmap token={token} links={{ issue: (key) => issueUrl(catalog, key), run: (key) => views.find((item) => item.run.storyKeys.includes(key) || item.run.storyKey === key)?.id, openRun: openTask }} /></div> : null}

@@ -167,6 +167,41 @@ A file in `config/applications/<id>/templates/` replaces the shared template of 
 
 The earlier single `config/applications.yaml` with an `applications:` list still loads.
 
+### applications/&lt;id&gt;/kafka.yaml
+
+Optional. Lists the Kafka clusters the console's Kafka page (`#kafka`) can look into, and notes on the application's topics. Without it the page says no clusters are set up.
+
+```yaml
+clusters:
+  - id: local
+    label: Local
+    brokers: ["localhost:9092"]
+    produce: true                       # the console may send messages (off unless set)
+  - id: qa
+    label: QA
+    brokers: ${CONSOLE_KAFKA_QA_BROKERS}           # host:port, a comma list, or a JSON array
+    security_protocol: sasl_ssl                    # plaintext | ssl | sasl_plaintext | sasl_ssl
+    sasl_mechanism: scram-sha-512                  # plain | scram-sha-256 | scram-sha-512
+    username: ${CONSOLE_KAFKA_QA_USER}
+    password: ${CONSOLE_KAFKA_QA_PASSWORD}         # must be a ${NAME}: a password written in the file is refused
+    ca_cert: ${CONSOLE_KAFKA_QA_CA_CERT:-}         # a CA file to trust, for ssl
+    confirm: true                                  # type the cluster id before sending
+    mask: true                                     # personal data masked before it reaches the browser
+    admins_only: false
+    topic_prefix: qa_                              # notes on "orders" also show for "qa_orders"
+topics:
+  - name: orders
+    description: An order was placed.
+    producers: ["checkout API (src/orders/publish.ts)"]
+    consumers: ["billing (group billing-orders)"]
+    key: orderId
+    aliases: ["orders-v2*"]
+    example: |
+      {"orderId": "o-1", "total": 12.5}
+```
+
+`${NAME}` values are read from backend/.env when the page connects and never reach the browser; variables named `CONSOLE_KAFKA_*` are kept out of the agent's and the suites' environments. Reading never joins an application's consumer group: each read uses `engineering-agent-browse-<uuid>` (prefix set by `settings.browse_group_prefix`), commits nothing, and deletes the group afterwards.
+
 ### config/workflow.yaml
 
 `defaults` turns each stage on or off. `commands` defines the workflow modes passed with `--only`. `gates` sets where a run waits for `--approve`.
@@ -240,6 +275,12 @@ npm run typecheck
 | DELETE | `/api/attachments` | `?id=` | Removes an upload |
 | GET | `/api/files` | `?app=<id>&q=price service` | Files in the application's local checkouts that match every word |
 | GET | `/api/logs` | `?app=<id>&env=dev&view=error&minutes=60&q=&groups=` | CloudWatch lines for that environment. `view` is `all`, `error`, `warn`, `memory`, or `gateway_timeout`. `env` is `dev`, `uat`, or `prod` |
+| GET | `/api/kafka` | | The application's Kafka clusters (no addresses or secrets; `ready` and `missing` tell what backend/.env lacks) and its topic notes |
+| GET | `/api/kafka/overview` | `?cluster=&fresh=1` | Brokers, topics (messages, partitions, replication, lag) and consumer groups. Kept 10 s unless `fresh=1` |
+| GET | `/api/kafka/topic` | `?cluster=&topic=` | A topic's partitions and offsets, settings, and every group's committed offset and lag per partition |
+| GET | `/api/kafka/group` | `?cluster=&group=` | A consumer group's members, assignment, and lag per topic and partition |
+| POST | `/api/kafka/messages` | `{ cluster, topic, mode, limit, partition?, offset?, timestamp?, cursor?, filter?, scan? }` | Messages. `mode` is `newest`, `oldest`, `offset`, `timestamp` or `after` (the `cursor` from an earlier read: live tail). Each read uses a throwaway consumer group that commits nothing and is deleted |
+| POST | `/api/kafka/produce` | `{ cluster, topic, value, key?, partition?, headers?, confirm? }` | Sends one message. Only where the cluster has `produce: true`, only from loopback, and `confirm` must be the cluster id when it has `confirm: true` |
 | POST | `/trigger` | `{ "text": "Implement PROJ-123 --approve" }` | Starts a run from free text; `202` |
 
 The run form is `{ stories, context, pr, branch, base, account, only, runtime, approve, planOnly, updateStatus, skipSubtasks, notes, attachments, files, intent, applicationId, requirement, publish, implement, fromStory }`. `intent` is `implement` or `write`. `attachments` holds upload ids and `files` holds `repository/path` strings. A write run needs `applicationId` and `requirement`. `publish` creates the tracker issue. `implement` continues into the selected workflow; without it the run stops once the story file is written. `fromStory` is the draft id of a story to implement, published or not.

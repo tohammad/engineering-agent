@@ -261,6 +261,7 @@ export const libraries: Record<string, { kind: AboutLibrary["kind"]; purpose: st
   "@cursor/sdk": { kind: "runtime", purpose: "Runs Cursor cloud and local agents." },
   "@node-saml/node-saml": { kind: "runtime", purpose: "SAML single sign-on for the console." },
   yaml: { kind: "runtime", purpose: "Reads the YAML configuration files (agent.yaml, an application's application.yaml, policy.yaml, testing.yaml)." },
+  kafkajs: { kind: "runtime", purpose: "Kafka client for the console's Kafka page: topics, consumer groups, reading and sending messages." },
   ws: { kind: "runtime", purpose: "WebSocket client the Flow traces probes use to talk to a Node service's debugger." },
   mongodb: { kind: "on demand", purpose: "MongoDB for history, usage and settings, and for the Data guide's read-only queries. Installed only where used." },
   pg: { kind: "on demand", purpose: "PostgreSQL for history, usage and settings. Installed only where used." },

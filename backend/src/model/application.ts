@@ -6,6 +6,7 @@ import { ApplicationServices } from "./services.js";
 import { ApplicationCommands } from "./commands.js";
 import { ApplicationTimesheet } from "./timesheet.js";
 import { ApplicationTraces } from "./traces.js";
+import type { ApplicationKafka } from "./kafka.js";
 import { ExecutionMode, ScmProviderId } from "./options.js";
 import { IntegrationSettings, TestManagementSettings } from "./testing.js";
 import { SubtaskIssueTypes } from "./workflow.js";
@@ -99,6 +100,8 @@ export interface Application {
   timesheet?: ApplicationTimesheet;
   /** Flows whose steps can be recorded and followed in the console. */
   traces?: ApplicationTraces;
+  /** Kafka clusters and topics shown on the console's Kafka page. Absent when kafka.yaml is missing. */
+  kafka?: ApplicationKafka;
   integration: IntegrationSettings;
   delivery: DeliverySettings;
   /** How stories picked up from the tracker run for this application. */

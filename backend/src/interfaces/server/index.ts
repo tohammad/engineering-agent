@@ -36,6 +36,7 @@ import { commandRoutes } from "./routes/commands.js";
 import { timesheetRoutes } from "./routes/timesheet.js";
 import { assertVisible, isAdminOnlyRoute, ownerFilter, requireAdmin, visibleTo } from "../../platform/auth/access.js";
 import { traceRoutes } from "./routes/traces.js";
+import { kafkaRoutes } from "./routes/kafka.js";
 import { probeRunner } from "../../platform/traces/index.js";
 import { fileRunChatStore } from "../../features/run-chat/store.js";
 import { insightRoutes } from "./routes/insights.js";
@@ -1089,7 +1090,7 @@ async function handleApi(request: http.IncomingMessage, response: http.ServerRes
     send(response, 200, { mode: security.secrets, findings });
     return;
   }
-  for (const route of [meRoutes, qaRoutes, workspaceRoutes, serviceRoutes, commandRoutes, timesheetRoutes, traceRoutes, refineRoutes, usageRoutes, scenarioRoutes, prReviewRoutes, runChatRoutes, insightRoutes, adhocRoutes, workRoutes, dataGuideRoutes, privacyRoutes, uiAuditRoutes, uiVerifyRoutes, designRoutes, roadmapRoutes, epicRunRoutes, aboutRoutes, policyRoutes, labelRoutes, stageModelRoutes]) if (await route(scopedContext, request, response, url)) return;
+  for (const route of [meRoutes, qaRoutes, workspaceRoutes, serviceRoutes, commandRoutes, kafkaRoutes, timesheetRoutes, traceRoutes, refineRoutes, usageRoutes, scenarioRoutes, prReviewRoutes, runChatRoutes, insightRoutes, adhocRoutes, workRoutes, dataGuideRoutes, privacyRoutes, uiAuditRoutes, uiVerifyRoutes, designRoutes, roadmapRoutes, epicRunRoutes, aboutRoutes, policyRoutes, labelRoutes, stageModelRoutes]) if (await route(scopedContext, request, response, url)) return;
   if (await referenceRoutes({ config: scoped, send, readBody, failureStatus, actor: (item) => principalOf(item).id }, request, response, url)) return;
   if (await epicRoutes({ config: scoped, runtime, send, readBody, failureStatus, actor: (item) => principalOf(item).id, canSee: (item, owner) => visibleTo(principalOf(item), owner), afterPublish: (applicationId, epicKey) => void roadmaps.publishIfNew(applicationId, epicKey).catch((error) => console.log(`Roadmap ${epicKey}: ${error instanceof Error ? error.message : String(error)}`)) }, request, response, url)) return;
   if (request.method === "GET" && url.pathname === "/api/me") {

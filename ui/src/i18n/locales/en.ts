@@ -21,7 +21,7 @@ export const en = {
   "nav.design": "Design system",
   "nav.roadmap": "Roadmap",
   "nav.about": "How it works",
-  "nav.policies": "Policies", "nav.reference": "Reference", "nav.labels": "Labels", "nav.deploy": "Deploy", "nav.services": "Local services", "nav.commands": "Run commands", "nav.traces": "Flow traces", "nav.timesheet": "Timesheet",
+  "nav.policies": "Policies", "nav.reference": "Reference", "nav.labels": "Labels", "nav.deploy": "Deploy", "nav.services": "Local services", "nav.commands": "Run commands", "nav.kafka": "Kafka topics", "nav.traces": "Flow traces", "nav.timesheet": "Timesheet",
   "nav.collapse": "Collapse menu",
   "nav.expand": "Expand menu",
   "nav.startStory": "Start story",

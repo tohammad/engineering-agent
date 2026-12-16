@@ -32,6 +32,8 @@ export const CopyIcon = make(<><rect x="9" y="9" width="12" height="12" rx="2" /
 export const ExternalIcon = make(<><path d="M15 3h6v6M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>);
 export const BranchIcon = make(<><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7M18 10.5c0 4-6 3-11 5.5" /></>);
 export const PullRequestIcon = make(<><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-4M13 3l-3 3 3 3" /></>);
+/** Messages flowing through topics. */
+export const StreamIcon = make(<><path d="M3 7h11M3 12h15M3 17h8" /><circle cx="18" cy="7" r="2" /><circle cx="21" cy="12" r="0.5" /><circle cx="15" cy="17" r="2" /></>);
 export const TerminalIcon = make(<><path d="m5 8 4 4-4 4M12 17h7" /><rect x="2" y="3" width="20" height="18" rx="2" /></>);
 export const LogoutIcon = make(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></>);
 export const SearchIcon = make(<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>);

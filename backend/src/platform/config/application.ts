@@ -10,6 +10,7 @@ import { readApplicationServices } from "../services/settings.js";
 import { readApplicationCommands } from "../commands/settings.js";
 import { readApplicationTimesheet } from "./timesheet.js";
 import { readApplicationTraces } from "../traces/settings.js";
+import { readApplicationKafka } from "../../connectors/kafka/settings.js";
 import { readApplicationLogs } from "../../connectors/logs/settings.js";
 import { Application, ExecutionMode, Repository, ScmProviderId, ScmSettings, Story, SubtaskIssueTypes, Workflow } from "../../types.js";
 import { AgentConfig, scmProviders } from "./index.js";
@@ -118,6 +119,7 @@ export function normalizeApplication(raw: RawApplication, dir?: string, env: Nod
     commands: readApplicationCommands(dir),
     timesheet: readApplicationTimesheet(dir),
     traces: readApplicationTraces(dir),
+    kafka: readApplicationKafka(dir),
     policy: readApplicationPolicy(dir),
   };
   checkDeployTests(application);

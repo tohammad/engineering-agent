@@ -340,6 +340,7 @@ Code: `connectors/engines/recording.ts`, `platform/usage/store.ts`
 | `@anthropic-ai/claude-agent-sdk` | backend | runtime | ^0.3.291 | Runs Claude agent sessions. |
 | `@cursor/sdk` | backend | runtime | ^1.0.18 | Runs Cursor cloud and local agents. |
 | `@node-saml/node-saml` | backend | runtime | 5.2.0 | SAML single sign-on for the console. |
+| `kafkajs` | backend | runtime | ^2.2.4 | Kafka client for the console's Kafka page: topics, consumer groups, reading and sending messages. |
 | `ws` | backend | runtime | ^8.23.0 | WebSocket client the Flow traces probes use to talk to a Node service's debugger. |
 | `yaml` | backend | runtime | ^2.8.1 | Reads the YAML configuration files (agent.yaml, an application's application.yaml, policy.yaml, testing.yaml). |
 | `@aws-sdk/client-cloudwatch-logs` | backend | on demand | on demand | CloudWatch Logs as a log source for bug investigation. |
