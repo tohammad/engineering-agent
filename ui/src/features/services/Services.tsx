@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { loadServiceLog, loadServices, runServiceAction, type ServiceAction, type ServiceActionResult, type ServiceRow, type ServiceState } from "../../api";
+import { loadServiceBranches, loadServiceLog, loadServices, runServiceAction, switchServiceBranch, type ServiceAction, type ServiceActionResult, type ServiceRow, type ServiceState } from "../../api";
 import { cx } from "../../shared/lib";
-import { BugIcon, CopyIcon, PlayIcon, Spinner, StopIcon, TerminalIcon } from "../../shared/ui/Icons";
+import { BranchIcon, BugIcon, CopyIcon, PlayIcon, Spinner, StopIcon, TerminalIcon } from "../../shared/ui/Icons";
 
 const look: Record<ServiceState, { dot: string; text: string; label: string }> = {
   running: { dot: "bg-emerald-500", text: "text-emerald-500", label: "Running" },
@@ -32,7 +32,43 @@ function Log({ token, row }: { token: string; row: ServiceRow }) {
   return <pre ref={box} className="mt-2 max-h-64 overflow-auto rounded-md border border-line bg-black/80 p-3 font-mono text-[11px] leading-relaxed text-emerald-100/90">{text || "Nothing logged yet."}</pre>;
 }
 
-function Row({ row, busy, token, debugFile, onAction }: { row: ServiceRow; busy: boolean; token: string; debugFile?: string; onAction: (action: ServiceAction, target: string, debug?: boolean, stage?: string) => void }) {
+/** The branch checked out in a service's repository, and a form to switch it. */
+function Branch({ token, row, onSwitched }: { token: string; row: ServiceRow; onSwitched: (results: ServiceActionResult[] | string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [known, setKnown] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setName("");
+    void loadServiceBranches(token, row.id).then((value) => setKnown(value.branches), () => setKnown([]));
+  }, [open, token, row.id]);
+  const submit = async () => {
+    if (!name.trim() || name.trim() === row.branch) return;
+    if (!window.confirm(`Check out ${name.trim()} in ${row.repo}? Every service started from ${row.repo} runs that code.`)) return;
+    setBusy(true);
+    try { onSwitched((await switchServiceBranch(token, row.id, name.trim())).results); setOpen(false); }
+    catch (reason) { onSwitched(reason instanceof Error ? reason.message : "The branch could not be switched."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <>
+      <button type="button" aria-expanded={open} title={`Branch checked out in ${row.repo}. Click to switch.`} className="inline-flex max-w-xs items-center gap-1 rounded border border-line px-1.5 font-mono text-[11px] text-muted hover:text-ink" onClick={() => setOpen(!open)}>
+        <BranchIcon size={11} /><span className="truncate">{row.branch === "HEAD" ? "detached" : row.branch}</span>
+      </button>
+      {open ? (
+        <form className="flex basis-full items-center gap-1.5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <input aria-label={`Branch for ${row.repo}`} list={`branches-${row.id}`} className="input mt-0 w-72 py-1 font-mono text-xs" placeholder="Branch name" value={name} autoFocus onChange={(event) => setName(event.target.value)} />
+          <datalist id={`branches-${row.id}`}>{known.map((item) => <option key={item} value={item} />)}</datalist>
+          <button type="submit" className="btn btn-primary px-2.5 py-1 text-xs" disabled={busy || !name.trim()}>{busy ? <Spinner size={12} /> : null} Switch</button>
+          <button type="button" className="btn btn-ghost px-2 py-1 text-xs" onClick={() => setOpen(false)}>Cancel</button>
+        </form>
+      ) : null}
+    </>
+  );
+}
+
+function Row({ row, busy, token, debugFile, onAction, onSwitched }: { row: ServiceRow; busy: boolean; token: string; debugFile?: string; onAction: (action: ServiceAction, target: string, debug?: boolean, stage?: string) => void; onSwitched: (results: ServiceActionResult[] | string) => void }) {
   // Which environment a UI service is pointed at. It follows what is running, and can be changed before starting or restarting.
   const [chosen, setChosen] = useState(row.stage ?? "");
   useEffect(() => setChosen(row.stage ?? ""), [row.stage]);
@@ -60,6 +96,7 @@ function Row({ row, busy, token, debugFile, onAction }: { row: ServiceRow; busy:
             <span className="rounded border border-line px-1.5 text-[10px] uppercase tracking-wide text-faint">{row.kind === "process" ? "process" : "docker"}</span>
             {row.debug ? <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-1.5 text-[10px] font-medium text-amber-400"><BugIcon size={11} />debug :{row.debugPort}{row.debugAlways ? " · always on" : ""}</span> : null}
             {row.stage ? <span className="rounded bg-brand-600/15 px-1.5 text-[10px] font-medium text-brand-700 dark:text-brand-300">{stages.find((item) => item.id === row.stage)?.label ?? row.stage}</span> : null}
+            {row.branch ? <Branch token={token} row={row} onSwitched={onSwitched} /> : null}
           </div>
           <div className="mt-0.5 text-xs text-muted"><span className={s.text}>{s.label}</span>{row.port ? <span> · port {row.port}</span> : null}{row.detail ? <span> · {row.detail}</span> : null}</div>
         </div>
@@ -142,6 +179,11 @@ export function Services({ token, applicationId, applicationName }: { token: str
     }
   }, [token, refresh]);
 
+  const switched = useCallback((done: ServiceActionResult[] | string) => {
+    if (typeof done === "string") { setResults([]); setError(done); } else { setError(""); setResults(done); }
+    void refresh();
+  }, [refresh]);
+
   const byGroup = useMemo(() => groups.map((group) => ({ group, items: (rows ?? []).filter((row) => row.group === group) })), [groups, rows]);
   const running = (rows ?? []).filter((row) => row.state === "running").length;
   const starting = (rows ?? []).filter((row) => row.state === "starting").length;
@@ -190,7 +232,7 @@ export function Services({ token, applicationId, applicationName }: { token: str
               </div>
             </div>
             <ul className="divide-y divide-line">
-              {items.map((row) => <Row key={row.id} row={row} token={token} debugFile={debugFile} busy={busy === row.id || groupBusy} onAction={(action, target, debug) => void act(action, target, debug)} />)}
+              {items.map((row) => <Row key={row.id} row={row} token={token} debugFile={debugFile} busy={busy === row.id || groupBusy} onAction={(action, target, debug, stage) => void act(action, target, debug, stage)} onSwitched={switched} />)}
             </ul>
           </section>
         );

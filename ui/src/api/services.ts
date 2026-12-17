@@ -33,11 +33,14 @@ export interface ServiceRow {
   state: ServiceState;
   pid?: number;
   detail?: string;
+  /** The git repository its folder is in and the branch checked out there. */
+  repo?: string;
+  branch?: string;
 }
 
 export interface ServiceActionResult {
   id: string;
-  action: "started" | "stopped" | "already-running" | "already-stopped" | "skipped" | "failed";
+  action: "started" | "stopped" | "already-running" | "already-stopped" | "skipped" | "failed" | "switched";
   message: string;
 }
 
@@ -51,3 +54,10 @@ export const runServiceAction = (token: string, action: ServiceAction, target?: 
 
 export const loadServiceLog = (token: string, service: string, lines = 200) =>
   request<{ log: string }>(withApplication(`/api/services/logs?service=${encodeURIComponent(service)}&lines=${lines}`), token);
+
+export const loadServiceBranches = (token: string, service: string) =>
+  request<{ branches: string[] }>(withApplication(`/api/services/branches?service=${encodeURIComponent(service)}`), token);
+
+/** Checks out another branch in the service's repository (every service in that repository moves with it). */
+export const switchServiceBranch = (token: string, service: string, branch: string) =>
+  request<{ results: ServiceActionResult[] }>(withApplication("/api/services/branch"), token, { method: "POST", body: JSON.stringify({ target: service, branch }) });

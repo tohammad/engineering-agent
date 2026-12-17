@@ -23,12 +23,18 @@ export async function serviceRoutes(ctx: ServerContext, request: http.IncomingMe
     const id = url.searchParams.get("service") ?? "";
     try { return send(response, 200, { log: services.logs(id, Number(url.searchParams.get("lines") ?? 100)) }), true; } catch (error) { return send(response, 404, { error: (error as Error).message }), true; }
   }
-  if (request.method === "POST" && /^\/api\/services\/(start|stop|restart|free)$/.test(url.pathname)) {
+  if (request.method === "GET" && url.pathname === "/api/services/branches") {
+    try { return send(response, 200, { branches: await services.branches(url.searchParams.get("service") ?? "") }), true; } catch (error) { return send(response, 404, { error: (error as Error).message }), true; }
+  }
+  if (request.method === "POST" && /^\/api\/services\/(start|stop|restart|free|branch)$/.test(url.pathname)) {
     const remote = request.socket.remoteAddress ?? "";
     if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) return send(response, 403, { error: "Services can be started and stopped only from the machine they run on." }), true;
     const body = await readBody(request);
     const target = typeof body.target === "string" && body.target ? body.target : undefined;
-    const action = url.pathname.split("/").pop() as "start" | "stop" | "restart" | "free";
+    const action = url.pathname.split("/").pop() as "start" | "stop" | "restart" | "free" | "branch";
+    if (action === "branch") {
+      try { return send(response, 200, { results: [await services.switchBranch(target ?? "", typeof body.branch === "string" ? body.branch.trim() : "")] }), true; } catch (error) { return send(response, 400, { error: (error as Error).message }), true; }
+    }
     const options = { ...(typeof body.debug === "boolean" ? { debug: body.debug } : {}), ...(typeof body.stage === "string" ? { stage: body.stage.trim() } : {}) };
     try {
       const results = action === "stop" ? await services.stop(target) : action === "free" ? await services.freePort(target) : await services[action](target, options);

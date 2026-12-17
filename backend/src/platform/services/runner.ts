@@ -32,11 +32,14 @@ export interface ServiceStatus {
   /** Plain words about the state: how long it has run, why it failed, "not started by the agent". */
   detail?: string;
   logFile?: string;
+  /** process: the git repository its folder is in (relative to the workspace root) and the branch checked out there. */
+  repo?: string;
+  branch?: string;
 }
 
 export interface ServiceResult {
   id: string;
-  action: "started" | "stopped" | "already-running" | "already-stopped" | "skipped" | "failed";
+  action: "started" | "stopped" | "already-running" | "already-stopped" | "skipped" | "failed" | "switched";
   message: string;
 }
 
@@ -165,7 +168,46 @@ export class LocalServices {
     const wanted = selectServices(this.options.definitions, target, false);
     const needsDocker = wanted.some((item) => item.kind !== "process");
     const docker = needsDocker ? await this.dockerReady() : { ready: true, detail: "" };
-    return Promise.all(wanted.map((item) => this.statusOf(item, docker)));
+    return Promise.all(wanted.map(async (item) => ({ ...(await this.statusOf(item, docker)), ...(await this.gitOf(item)) })));
+  }
+
+  /** The repository a process service's folder is in and its checked-out branch ("HEAD" when detached). */
+  private async gitOf(service: ServiceDefinition): Promise<{ repo: string; branch: string } | undefined> {
+    if (service.kind !== "process" || !service.cwd) return undefined;
+    try {
+      const [top, branch] = (await this.host.run("git", ["rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"], { cwd: this.inside(service.cwd), timeoutMs: 5000 })).trim().split("\n");
+      return top && branch ? { repo: path.relative(path.resolve(this.options.workspaceRoot), top) || ".", branch } : undefined;
+    } catch { return undefined; }
+  }
+
+  /** Local branches of a service's repository, most recently committed first. */
+  async branches(id: string): Promise<string[]> {
+    const service = this.options.definitions.find((item) => item.id === id);
+    if (!service || !(await this.gitOf(service))) throw new Error(`"${id}" is not a service in a git repository.`);
+    const out = await this.host.run("git", ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads"], { cwd: this.inside(service.cwd!), timeoutMs: 10_000 });
+    return out.split("\n").map((line) => line.trim()).filter(Boolean);
+  }
+
+  /**
+   * Checks out another branch in a service's repository. A branch that is not here yet is fetched from origin first. Git refuses when local
+   * changes would be overwritten, and that message is passed on. Every service in the same repository moves with it.
+   */
+  async switchBranch(id: string, branch: string): Promise<ServiceResult> {
+    const service = this.options.definitions.find((item) => item.id === id);
+    const git = service && (await this.gitOf(service));
+    if (!service || !git) throw new Error(`"${id}" is not a service in a git repository.`);
+    if (!branch || branch.startsWith("-")) throw new Error("Name a branch.");
+    const cwd = this.inside(service.cwd!);
+    await this.host.run("git", ["check-ref-format", "--branch", branch], { cwd, timeoutMs: 5000 }).catch(() => { throw new Error(`"${branch}" is not a valid branch name.`); });
+    try {
+      await this.host.run("git", ["switch", branch], { cwd, timeoutMs: 60_000 });
+    } catch (error) {
+      await this.host.run("git", ["fetch", "origin", branch], { cwd, timeoutMs: 120_000 }).catch(() => { throw error; });
+      await this.host.run("git", ["switch", branch], { cwd, timeoutMs: 60_000 });
+    }
+    const others = [];
+    for (const item of this.options.definitions) if (item.id !== id && (await this.gitOf(item))?.repo === git.repo) others.push(item.id);
+    return { id, action: "switched", message: `${git.repo} is now on ${branch}.${others.length ? ` Also in this repository: ${others.join(", ")}.` : ""} Restart the services that do not reload on their own.` };
   }
 
   private async statusOf(service: ServiceDefinition, docker: { ready: boolean; detail: string }): Promise<ServiceStatus> {

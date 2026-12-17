@@ -315,3 +315,34 @@ test("applyPortsFile leaves out the sections that need ports when the ports_file
   );
   assert.deepEqual(applied, { costs: { claude: { level: "metered" } } });
 });
+
+test("a process service shows its repository's branch, and switching fetches a branch that is not here yet", async () => {
+  const { host } = fake();
+  const root = os.tmpdir();
+  let current = "main";
+  const local = new Set(["main"]);
+  const git: string[] = [];
+  const gitHost: ServiceHost = {
+    ...host,
+    async run(file, args, options) {
+      if (file !== "git") return host.run(file, args, options);
+      git.push(args.join(" "));
+      if (args[0] === "rev-parse") return `${path.join(root, "shop")}\n${current}\n`;
+      if (args[0] === "for-each-ref") return [...local].join("\n");
+      if (args[0] === "fetch") { local.add(args[2]); return ""; }
+      if (args[0] === "switch") { if (!local.has(args[1])) throw new Error(`invalid reference: ${args[1]}`); current = args[1]; }
+      return "";
+    },
+  };
+  const services = make(gitHost);
+  const rows = await services.status();
+  assert.deepEqual(rows.map((item) => [item.id, item.repo, item.branch]), [["db", undefined, undefined], ["api", "shop", "main"], ["web", "shop", "main"]]);
+  assert.deepEqual(await services.branches("api"), ["main"]);
+  const result = await services.switchBranch("api", "feature/orders");
+  assert.equal(result.action, "switched");
+  assert.match(result.message, /shop is now on feature\/orders\. Also in this repository: web\./);
+  assert.ok(git.includes("fetch origin feature/orders"));
+  assert.equal((await services.status("web"))[0].branch, "feature/orders");
+  await assert.rejects(services.switchBranch("api", "--force"), /Name a branch/);
+  await assert.rejects(services.switchBranch("db", "main"), /not a service in a git repository/);
+});
