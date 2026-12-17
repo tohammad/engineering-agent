@@ -26,6 +26,18 @@ The workflow may disable a stage or a subtask. Respect explicit skip settings.
 - Keep each frontend on its existing component library.
 - Keep changes narrowly scoped to the story.
 
+## Keep it simple
+
+This applies to every application and every kind of work: stories, bugs and tasks.
+
+- Write the simplest code that meets the acceptance criteria, so a reviewer can read and explain it at once.
+- Change only what the work needs. No extra helpers, layers, options, flags, validation, logging or configuration "for later".
+- Do not add a check that cannot change the result. If invalid data already counts as off or empty, do not also validate it.
+- Prefer one small function in the file that uses it over a new shared module with one caller.
+- Tests cover the behaviour the work adds or fixes, not every internal step.
+- Keep pull request descriptions and commit messages short: the problem, what changed in a few bullets, how it was tested. No long background or file-by-file tour.
+- Before you finish, reread the diff and remove anything the work does not need.
+
 ## Implementation
 
 - Implement acceptance criteria completely.
