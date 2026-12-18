@@ -72,14 +72,13 @@ ${impact.map((item) => `- ${item}`).join("\n")}
 }
 
 export function pullRequestDescriptionRules(keys: string[], links: IssueLinks, providerLabel: string) {
-  return `Every pull request description must be detailed and must include these lines, one per story, before the other sections:
+  return `Every pull request description must include these lines, one per story, at the top:
 ${issueIdLines(keys, links)}
-Use that exact browse URL. A one-line description is not acceptable.
-The description submitted to ${providerLabel} is this markdown:
-- Summary: the behavior change in a few sentences
-- What Changed: each file with the function, route, or config key
-- Why: the acceptance criterion, and what must stay unchanged
-- Testing / Verification: the commands that were run and the result
-- Impact: repositories, screens, and events affected
+Use that exact browse URL.
+Write the rest as the developer would for a reviewer: short and in plain words. The description submitted to ${providerLabel} is this markdown:
+- Summary: what changes, in one or two sentences
+- What Changed: a few bullets on the main changes, not every file
+- Testing / Verification: what was run and the result
+- Impact: only when other repositories, screens or events are affected
 Also put that same markdown in pullRequestBodies, one entry per repository: { "repository": "<name>", "body": "<markdown>" }.`;
 }

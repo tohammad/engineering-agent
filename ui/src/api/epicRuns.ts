@@ -20,6 +20,8 @@ export interface EpicRunStory {
   jiraStatus: string;
   status: "pending" | "running" | "stuck" | "delivered" | "done";
   reason?: string;
+  /** The story's own branch, which its pull request comes from. */
+  branch?: string;
   released?: string;
   pullRequests: string[];
   merged: boolean;

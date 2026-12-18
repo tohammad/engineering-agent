@@ -32,6 +32,7 @@ This applies to every application and every kind of work: stories, bugs and task
 
 - Write the simplest code that meets the acceptance criteria, so a reviewer can read and explain it at once.
 - Change only what the work needs. No extra helpers, layers, options, flags, validation, logging or configuration "for later".
+- Do not refactor, rename, move or reformat existing code unless the work needs it.
 - Do not add a check that cannot change the result. If invalid data already counts as off or empty, do not also validate it.
 - Prefer one small function in the file that uses it over a new shared module with one caller.
 - Tests cover the behaviour the work adds or fixes, not every internal step.

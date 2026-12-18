@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, loadEpicRun, setEpicRunState, startEpicRun, type EpicRunStory, type EpicRunView } from "../../api";
-import { Spinner } from "../../shared/ui/Icons";
+import { BranchIcon, Spinner } from "../../shared/ui/Icons";
 
 const look: Record<EpicRunStory["status"], { icon: string; label: string }> = {
   pending: { icon: "⬜", label: "Waiting its turn" },
@@ -84,6 +84,7 @@ export function EpicRun({ token, application, epic }: { token: string; applicati
               <span className="font-mono font-semibold">{story.key}</span>
               <span className="min-w-0 flex-1 truncate text-muted" title={story.summary}>{story.summary}</span>
               <span title={story.reason ?? story.jiraStatus}>{look[story.status].icon} {look[story.status].label}{story.reason && story.status !== "running" ? ` (${story.reason})` : ""}</span>
+              {story.branch ? <span className="inline-flex max-w-xs items-center gap-1 font-mono text-xs" title="The story's branch"><BranchIcon size={11} /><span className="truncate">{story.branch}</span></span> : null}
               {story.released ? <span className="font-mono text-xs text-muted">from {story.retargeted ? run?.base : story.released}</span> : null}
               {story.pullRequests.map((url) => <a key={url} className="text-xs underline" href={url} target="_blank" rel="noreferrer">{story.merged ? "merged" : "pull request"}</a>)}
             </li>
