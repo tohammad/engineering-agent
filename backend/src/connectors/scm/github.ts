@@ -53,6 +53,7 @@ export function createGitHub(settings: ScmSettings, env: NodeJS.ProcessEnv = act
       title: String(pr.json.title ?? ""),
       description: String(pr.json.body ?? ""),
       author: String(pr.json.user?.login ?? ""),
+      ...(pr.json.user?.login ? { authorMention: `@${pr.json.user.login}` } : {}),
       state: pr.json.merged ? "merged" : pr.json.state === "open" ? "open" : "closed",
       source: String(pr.json.head?.ref ?? ""),
       destination: String(pr.json.base?.ref ?? ""),

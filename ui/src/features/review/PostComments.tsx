@@ -22,7 +22,7 @@ export function itemLabel(review: PrReview, id: string) {
  * appear before anything is written to the pull request. A finding that was already posted is not posted again unless asked.
  */
 export function PostComments({ token, review, picked, repost, onRepost, onChanged, onClear }: { token: string; review: PrReview; picked: Set<string>; repost: boolean; onRepost: (value: boolean) => void; onChanged: () => void; onClear: () => void }) {
-  const [mode, setMode] = useState<"single" | "separate">("single");
+  const [mode, setMode] = useState<"single" | "separate">("separate");
   const [summary, setSummary] = useState(false);
   const [note, setNote] = useState("");
   const [edits, setEdits] = useState<Record<string, string>>({});

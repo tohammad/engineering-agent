@@ -81,13 +81,13 @@ async function askSecond(runtime: ReturnType<typeof bootstrap>, args: string[], 
 }
 
 /**
- * npm run pr-review -- post <review-id> [--issues=1,3] [--questions=2] [--summary] [--note="..."] [--separate] [--yes]
+ * npm run pr-review -- post <review-id> [--issues=1,3] [--questions=2] [--summary] [--note="..."] [--single] [--yes]
  * Posts only the findings you choose from a finished review (numbers as shown in the report, starting at 1). Without --yes it
  * only prints what would be posted.
  */
 async function postChosen(runtime: ReturnType<typeof bootstrap>, args: string[], value: (name: string) => string | undefined) {
   const id = args.filter((arg) => !arg.startsWith("--"))[1];
-  if (!id) throw new Error('Usage: npm run pr-review -- post <review-id> [--issues=1,3] [--questions=2] [--summary] [--note="..."] [--separate] [--yes]');
+  if (!id) throw new Error('Usage: npm run pr-review -- post <review-id> [--issues=1,3] [--questions=2] [--summary] [--note="..."] [--single] [--yes]');
   const store = fileReviewStore(runtime.config.paths.stateDir);
   const record = store.get(id);
   if (!record || record.status !== "done") throw new Error(`There is no finished review ${id}.`);
@@ -96,7 +96,7 @@ async function postChosen(runtime: ReturnType<typeof bootstrap>, args: string[],
     if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} takes numbers from 1, such as ${name === "issues" ? "--issues=1,3" : "--questions=2"}.`);
     return n - 1;
   });
-  const selection = selectionFrom({ issues: numbersOf("issues"), questions: numbersOf("questions"), summary: args.includes("--summary"), note: value("note") ?? "", mode: args.includes("--separate") ? "separate" : "single" });
+  const selection = selectionFrom({ issues: numbersOf("issues"), questions: numbersOf("questions"), summary: args.includes("--summary"), note: value("note") ?? "", mode: args.includes("--single") ? "single" : "separate" });
   const planned = planComments(record, selection);
   planned.forEach((comment, index) => console.log(`--- Comment ${index + 1} of ${planned.length}${comment.anchor ? ` (on ${comment.anchor.path}:${comment.anchor.line})` : ""}\n${comment.markdown}\n`));
   if (!args.includes("--yes")) {

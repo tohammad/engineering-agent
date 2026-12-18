@@ -116,6 +116,7 @@ async function run(deps: PrReviewDeps, scm: ScmProvider, target: PullRequestTarg
   record.pr = {
     title: details.title,
     author: details.author,
+    ...(details.authorMention ? { mention: details.authorMention } : {}),
     state: details.state,
     source: details.source,
     destination: details.destination,

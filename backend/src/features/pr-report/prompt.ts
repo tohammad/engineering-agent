@@ -93,6 +93,7 @@ ${assessed.map((dimension) => `   - ${dimension.id}: ${dimension.meaning}`).join
 SEVERITY: blocker (breaks the story, security hole, data loss, crash, broken build), major (a bug or gap that will bite in realistic use, or no test for important logic), minor (maintainability or small robustness), nit (taste, at most three).
 
 REPLY with the report in one fenced json block and nothing after it. Write for a reviewer who has not read the code: plain sentences, names of real files, functions and fields.
+Each issue is posted as a comment on its line, so its line must be a line of the new file that the diff shows. Keep each issue short and only about that line.
 \`\`\`json
 {
   "summary": "what this pull request does and why, in 3 to 5 sentences",
@@ -102,7 +103,7 @@ REPLY with the report in one fenced json block and nothing after it. Write for a
     "breakingChanges": ["anything a caller or consumer must change"],
     "migrationsOrConfig": ["migrations, new settings, deploy order"]
   },
-  "issues": [{ "severity": "blocker|major|minor|nit", "category": "correctness|security|performance|scalability|tests|maintainability|compatibility|style", "file": "path", "line": 12, "title": "short", "detail": "what is wrong and why it matters", "suggestion": "how to fix it" }],
+  "issues": [{ "severity": "blocker|major|minor|nit", "category": "correctness|security|performance|scalability|tests|maintainability|compatibility|style", "file": "path in the repository", "line": 12, "title": "short", "detail": "one or two short sentences to the author, as you would write it on that line: what is wrong and what will happen", "suggestion": "one short sentence: what to do" }],
   "tests": { "assessment": "what the tests cover and how well", "gaps": ["what is not tested"] },
   "risks": ["what could go wrong after release"],
   "questions": ["questions for the author"],

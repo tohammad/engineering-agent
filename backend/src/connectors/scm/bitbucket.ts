@@ -95,6 +95,7 @@ export function createBitbucket(settings: ScmSettings, env: NodeJS.ProcessEnv = 
       title: String(pr.json.title ?? ""),
       description: String(pr.json.description ?? ""),
       author: String(pr.json.author?.display_name ?? pr.json.author?.nickname ?? ""),
+      ...(pr.json.author?.account_id ? { authorMention: `@{${pr.json.author.account_id}}` } : {}),
       state: pr.json.state === "MERGED" ? "merged" : pr.json.state === "OPEN" ? "open" : "closed",
       source: String(pr.json.source?.branch?.name ?? ""),
       destination: String(pr.json.destination?.branch?.name ?? ""),

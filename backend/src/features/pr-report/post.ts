@@ -13,7 +13,7 @@ export interface PostSelection {
   summary?: boolean;
   /** The person's own words, at the top. */
   note?: string;
-  /** single: one comment holding everything chosen. separate: a comment for each finding, on its line where the host can. */
+  /** single: one comment holding everything chosen. separate (the default): a comment for each finding, on its line where the host can. */
   mode?: "single" | "separate";
   /** Replacement text for an item (keyed issue:2 or question:0), so a finding can be reworded before it is posted. */
   edits?: Record<string, string>;
@@ -30,11 +30,10 @@ export interface PlannedComment {
 }
 
 export const maxEditLength = 4000;
-const attribution = "_Posted from an Engineering Agent review, chosen by a reviewer._";
 
-/** The words of one finding, as they would be posted unless the person changes them. */
+/** The words of one finding, as they would be posted unless the person changes them: what is wrong and what to do, as a reviewer writes it. */
 export function issueText(issue: PrIssue) {
-  return `**${issue.severity}** ${issue.title}${issue.detail ? `\n\n${issue.detail}` : ""}${issue.suggestion ? `\n\n_Suggested:_ ${issue.suggestion}` : ""}`;
+  return `${issue.detail || issue.title}${issue.suggestion ? `\n\n${issue.suggestion}` : ""}`;
 }
 
 /** Default text for everything that can be chosen, for the console to show and let a person edit. */
@@ -85,10 +84,13 @@ export function planComments(record: PrReviewRecord, selection: PostSelection): 
     head.push(`**Rating: ${rating.score}/100 (${rating.label})** · **${verdictLabel(rating.verdict)}**${rating.profile ? ` · reviewed as ${rating.profile.label}` : ""}`, "", report.summary);
   }
 
-  const mode = selection.mode ?? "single";
+  // Comments are addressed to the author, so they are notified.
+  const tag = record.pr?.mention ? `${record.pr.mention} ` : "";
+  const mode = selection.mode ?? "separate";
   const comments: PlannedComment[] = [];
   if (mode === "single") {
     const body: string[] = [];
+    if (tag) body.push(tag.trim());
     if (head.length) body.push(head.join("\n"));
     if (issues.length) {
       body.push(`### Findings (${issues.length})`);
@@ -97,18 +99,18 @@ export function planComments(record: PrReviewRecord, selection: PostSelection): 
         body.push(`${place ? `**${place}**\n` : ""}${text(`issue:${index}`)}`);
       }
     }
-    if (questions.length) body.push(`### Questions for the author`, ...questions.map((index) => `- ${text(`question:${index}`).replace(/\n+/g, " ")}`));
-    comments.push({ items: [...(selection.summary ? ["summary"] : []), ...ids], markdown: `${body.join("\n\n")}\n\n${attribution}` });
+    if (questions.length) body.push(`### Questions`, ...questions.map((index) => `- ${text(`question:${index}`).replace(/\n+/g, " ")}`));
+    comments.push({ items: [...(selection.summary ? ["summary"] : []), ...ids], markdown: body.join("\n\n") });
   } else {
-    if (head.length) comments.push({ items: selection.summary ? ["summary"] : [], markdown: `${head.join("\n")}\n\n${attribution}` });
+    if (head.length) comments.push({ items: selection.summary ? ["summary"] : [], markdown: `${tag}${head.join("\n")}` });
     for (const index of issues) {
       const issue = report.issues[index];
       const anchor = issue.file && issue.line ? { path: issue.file, line: issue.line } : undefined;
       // Without a line the place is part of the words; with one, the host puts the comment there (or says where, if it cannot).
       const place = issue.file && !issue.line ? `**${where(issue)}**\n\n` : "";
-      comments.push({ items: [`issue:${index}`], markdown: `${place}${text(`issue:${index}`)}\n\n${attribution}`, ...(anchor ? { anchor } : {}) });
+      comments.push({ items: [`issue:${index}`], markdown: `${place}${tag}${text(`issue:${index}`)}`, ...(anchor ? { anchor } : {}) });
     }
-    if (questions.length) comments.push({ items: questions.map((index) => `question:${index}`), markdown: `### Questions for the author\n\n${questions.map((index) => `- ${text(`question:${index}`).replace(/\n+/g, " ")}`).join("\n")}\n\n${attribution}` });
+    if (questions.length) comments.push({ items: questions.map((index) => `question:${index}`), markdown: `${tag}${questions.length === 1 ? text(`question:${questions[0]}`) : questions.map((index) => `- ${text(`question:${index}`).replace(/\n+/g, " ")}`).join("\n")}` });
   }
   return comments;
 }
@@ -167,7 +169,7 @@ const numbers = (value: unknown, what: string) => {
 
 /** A selection from a request body, checked for shape. Which positions exist is checked when the comments are planned. */
 export function selectionFrom(body: Record<string, unknown>): PostSelection {
-  const mode = body.mode === undefined ? "single" : String(body.mode);
+  const mode = body.mode === undefined ? "separate" : String(body.mode);
   if (mode !== "single" && mode !== "separate") throw new Error('mode must be "single" or "separate".');
   const edits: Record<string, string> = {};
   if (body.edits !== undefined) {

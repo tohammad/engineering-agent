@@ -25,45 +25,45 @@ const report: PrReport = {
   verdict: "approve_with_comments",
   reviewFocus: [],
 };
-const record = (): PrReviewRecord => ({ id: "r1", status: "done", stage: "Done", createdAt: "", input: "", target: { provider: "bitbucket", providerLabel: "Bitbucket", namespace: "ws", repository: "api", id: "42", url: "https://bitbucket.org/ws/api/pull-requests/42" }, report, rating: ratePullRequest(report) }) as PrReviewRecord;
+const record = (): PrReviewRecord => ({ id: "r1", status: "done", stage: "Done", createdAt: "", input: "", pr: { title: "", author: "Sam", mention: "@{sam-id}", state: "open", source: "", destination: "", files: 0, additions: 0, deletions: 0, comments: 0, omitted: [] }, target: { provider: "bitbucket", providerLabel: "Bitbucket", namespace: "ws", repository: "api", id: "42", url: "https://bitbucket.org/ws/api/pull-requests/42" }, report, rating: ratePullRequest(report) }) as PrReviewRecord;
 
 test("only what is chosen is planned, and one comment can hold it all", () => {
-  const [comment, ...rest] = planComments(record(), { issues: [0, 3], questions: [1] });
+  const [comment, ...rest] = planComments(record(), { issues: [0, 3], questions: [1], mode: "single" });
   assert.equal(rest.length, 0);
   assert.deepEqual(comment.items, ["issue:0", "issue:3", "question:1"]);
   assert.match(comment.markdown, /### Findings \(2\)/);
-  assert.match(comment.markdown, /\*\*src\/a\.ts:12\*\*\n\*\*major\*\* Empty role crashes/);
-  assert.match(comment.markdown, /_Suggested:_ Default to viewer\./);
-  assert.match(comment.markdown, /\*\*src\/c\.ts:3\*\*\n\*\*blocker\*\* Secret in code/);
-  assert.match(comment.markdown, /### Questions for the author\n\n- Is the migration safe\?/);
+  assert.match(comment.markdown, /^@\{sam-id\}\n\n/, "the author is tagged");
+  assert.match(comment.markdown, /\*\*src\/a\.ts:12\*\*\nA user with no role makes this throw\.\n\nDefault to viewer\./);
+  assert.match(comment.markdown, /\*\*src\/c\.ts:3\*\*\nA key is hard-coded\./);
+  assert.match(comment.markdown, /### Questions\n\n- Is the migration safe\?/);
   assert.doesNotMatch(comment.markdown, /Name is unclear|Trailing space|Why a new field/, "what was not chosen is not posted");
   assert.doesNotMatch(comment.markdown, /Rating:/, "no rating unless asked for");
-  assert.match(comment.markdown, /chosen by a reviewer/);
+  assert.doesNotMatch(comment.markdown, /Engineering Agent|major|blocker/, "it reads as the reviewer's own comment");
 });
 
 test("a rating and summary go first, with the reviewer's own words, only when asked", () => {
-  const [comment] = planComments(record(), { issues: [0], summary: true, note: "Please look at the first one." });
-  assert.match(comment.markdown, /^Please look at the first one\.\n\*\*Rating: \d+\/100/);
+  const [comment] = planComments(record(), { issues: [0], summary: true, note: "Please look at the first one.", mode: "single" });
+  assert.match(comment.markdown, /^@\{sam-id\}\n\nPlease look at the first one\.\n\*\*Rating: \d+\/100/);
   assert.match(comment.markdown, /Adds the admin role to the profile\./);
   assert.deepEqual(comment.items, ["summary", "issue:0"]);
 });
 
-test("separate mode makes a comment for each finding, on its line when it has one, and the questions together", () => {
-  const comments = planComments(record(), { issues: [0, 1, 2], questions: [0, 1], mode: "separate" });
+test("by default each finding is its own comment to the author, on its line when it has one, and the questions together", () => {
+  const comments = planComments(record(), { issues: [0, 1, 2], questions: [0, 1] });
   assert.equal(comments.length, 4);
   assert.deepEqual(comments[0].anchor, { path: "src/a.ts", line: 12 });
+  assert.equal(comments[0].markdown, "@{sam-id} A user with no role makes this throw.\n\nDefault to viewer.");
   assert.equal(comments[1].anchor, undefined, "a file with no line cannot be anchored");
-  assert.match(comments[1].markdown, /^\*\*src\/b\.ts\*\*\n\n\*\*minor\*\* Name is unclear/, "its place is in the words");
+  assert.match(comments[1].markdown, /^\*\*src\/b\.ts\*\*\n\n@\{sam-id\} x is not a name\./, "its place is in the words");
   assert.equal(comments[2].anchor, undefined);
-  assert.doesNotMatch(comments[2].markdown, /^\*\*undefined/);
+  assert.equal(comments[2].markdown, "@{sam-id} Trailing space", "a finding without detail falls back to its title");
   assert.deepEqual(comments[3].items, ["question:0", "question:1"]);
 });
 
 test("a finding can be reworded before it is posted, and an empty edit keeps the original", () => {
-  const [comment] = planComments(record(), { issues: [0, 1], edits: { "issue:0": "Please handle the no-role case.", "issue:1": "   " } });
-  assert.match(comment.markdown, /Please handle the no-role case\./);
-  assert.doesNotMatch(comment.markdown, /Empty role crashes/);
-  assert.match(comment.markdown, /Name is unclear/, "a blank edit keeps the default");
+  const [comment, second] = planComments(record(), { issues: [0, 1], edits: { "issue:0": "Please handle the no-role case.", "issue:1": "   " } });
+  assert.equal(comment.markdown, "@{sam-id} Please handle the no-role case.");
+  assert.match(second.markdown, /x is not a name/, "a blank edit keeps the default");
   const long = planComments(record(), { issues: [0], edits: { "issue:0": "x".repeat(9000) } })[0].markdown;
   assert.ok(long.length < 4500, "an edit is capped");
   assert.equal(defaultTexts(record())["issue:0"], issueText(report.issues[0]));
@@ -116,7 +116,7 @@ test("a comment the host refuses does not stop the others, and only what went th
   const rec = record();
   store.save(rec);
   const scm = fakeHost((markdown) => {
-    if (/Name is unclear/.test(markdown)) throw new Error("Bitbucket did not accept the comment (500).");
+    if (/x is not a name/.test(markdown)) throw new Error("Bitbucket did not accept the comment (500).");
     return { inline: false };
   });
   const post = await postComments({ scm, store, by: "x" }, rec, { issues: [0, 1, 3], mode: "separate" });
@@ -133,7 +133,7 @@ test("a comment the host refuses does not stop the others, and only what went th
 
 test("a selection in a request is checked for shape", () => {
   assert.deepEqual(selectionFrom({ issues: [0, 2], questions: [1], summary: true, note: "hi", mode: "separate", edits: { "issue:0": "t" }, repost: true }), { issues: [0, 2], questions: [1], summary: true, note: "hi", mode: "separate", edits: { "issue:0": "t" }, repost: true });
-  assert.equal(selectionFrom({}).mode, "single");
+  assert.equal(selectionFrom({}).mode, "separate");
   assert.throws(() => selectionFrom({ issues: "all" }), /list of positions/);
   assert.throws(() => selectionFrom({ issues: [1.5] }), /list of positions/);
   assert.throws(() => selectionFrom({ mode: "all" }), /single.*separate/);

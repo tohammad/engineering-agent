@@ -38,6 +38,7 @@ export function createGitLab(settings: ScmSettings, env: NodeJS.ProcessEnv = act
       title: String(mr.json.title ?? ""),
       description: String(mr.json.description ?? ""),
       author: String(mr.json.author?.name ?? mr.json.author?.username ?? ""),
+      ...(mr.json.author?.username ? { authorMention: `@${mr.json.author.username}` } : {}),
       state: mr.json.state === "merged" ? "merged" : mr.json.state === "opened" ? "open" : "closed",
       source: String(mr.json.source_branch ?? ""),
       destination: String(mr.json.target_branch ?? ""),

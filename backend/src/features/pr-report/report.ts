@@ -243,6 +243,8 @@ export interface PrReviewRecord {
   pr?: {
     title: string;
     author: string;
+    /** How to tag the author in a comment. */
+    mention?: string;
     state: string;
     source: string;
     destination: string;

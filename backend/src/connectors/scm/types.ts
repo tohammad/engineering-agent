@@ -40,6 +40,8 @@ export interface PullRequestDetails {
   title: string;
   description: string;
   author: string;
+  /** How to tag the author in a comment so they are notified, such as @{account-id} on Bitbucket. */
+  authorMention?: string;
   /** open, merged, or closed. */
   state: "open" | "merged" | "closed";
   source: string;
