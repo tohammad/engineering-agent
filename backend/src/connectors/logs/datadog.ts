@@ -143,11 +143,19 @@ export function datadogApi(logs: ApplicationLogs, env: NodeJS.ProcessEnv = proce
   if (!/^[a-z0-9]+([.-][a-z0-9]+)*\.[a-z]{2,}$/i.test(site)) throw new Error(`The Datadog site "${site}" is not valid. Use a site such as datadoghq.com or datadoghq.eu.`);
   return {
     async search(body) {
-      const response = await fetcher(`https://api.${site}/api/v2/logs/events/search`, {
-        method: "POST",
-        headers: { "DD-API-KEY": apiKey, "DD-APPLICATION-KEY": appKey, "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(body),
-      });
+      let response: Response;
+      try {
+        response = await fetcher(`https://api.${site}/api/v2/logs/events/search`, {
+          method: "POST",
+          headers: { "DD-API-KEY": apiKey, "DD-APPLICATION-KEY": appKey, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(body),
+        });
+      } catch (error) {
+        // fetch only says "fetch failed"; the reason (DNS, timeout, reset) is in its cause.
+        const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+        const reason = cause?.code ?? cause?.message ?? (error as Error).message;
+        throw new Error(`Could not reach Datadog at api.${site} (${reason}). Check the network and try again.`);
+      }
       if (!response.ok) {
         const detail = (await response.text()).slice(0, 300);
         if (response.status === 401 || response.status === 403) {

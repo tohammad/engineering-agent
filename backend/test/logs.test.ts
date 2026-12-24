@@ -232,6 +232,15 @@ test("an environment can use its own Datadog keys, and the others keep the share
   assert.throws(() => datadogApi(withEnvironmentKeys(logs, "prod"), { DD_API_KEY: "a", DD_APP_KEY: "b" }), /Set DD_PROD_API_KEY and DD_PROD_APP_KEY/);
 });
 
+test("a Datadog call that never gets an answer says why, instead of only fetch failed", async () => {
+  const logs = normalizeLogs({ provider: "datadog" });
+  const unreachable = (async () => {
+    throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND", message: "getaddrinfo ENOTFOUND" } });
+  }) as never;
+  const body = { filter: { query: "*", from: "a", to: "b" }, sort: "-timestamp", page: { limit: 1 } };
+  await assert.rejects(datadogApi(logs, { DD_API_KEY: "key-1", DD_APP_KEY: "app-2" }, unreachable).search(body), (error: Error) => /Could not reach Datadog at api\.datadoghq\.com \(ENOTFOUND\)/.test(error.message) && !/key-1|app-2/.test(error.message));
+});
+
 test("a slot can be shown under another name, such as Sandbox for dev", () => {
   const logs = normalizeLogs({ provider: "datadog", environments: { dev: { label: "Sandbox", query: "env:sandbox" } } });
   assert.equal(logs.environments.dev.label, "Sandbox");

@@ -1,4 +1,5 @@
 import { AgentConfig, applicationById } from "../../platform/config/index.js";
+import { ApplicationLogs } from "../../types.js";
 import { cloudWatchApi, searchCloudWatch, LogSearch, LogSearchResult } from "./cloudwatch.js";
 import { datadogApi, searchDatadog, withEnvironmentKeys } from "./datadog.js";
 import { isInsightsQuery } from "./insights.js";
@@ -30,7 +31,7 @@ export function logsCatalog(config: AgentConfig): Record<string, LogCatalogEntry
           region: logs.region,
           credentialHint:
             logs.provider === "datadog"
-              ? `Uses ${logs.apiKeyEnv} and ${logs.appKeyEnv} on ${logs.site}.`
+              ? `Uses ${logs.apiKeyEnv} and ${logs.appKeyEnv} on ${logs.site}.${ownKeys(logs)}`
               : `Uses ${logs.accessKeyEnv} and ${logs.secretKeyEnv}${logs.region ? ` in ${logs.region}` : ". Set AWS_REGION or region in logs.yaml"}.`,
           environments: logEnvironments.map((name) => ({
             id: name,
@@ -45,6 +46,17 @@ export function logsCatalog(config: AgentConfig): Record<string, LogCatalogEntry
       ];
     })
   );
+}
+
+/** Names the environments that use their own Datadog keys, such as " Prod uses DD_PROD_API_KEY and DD_PROD_APP_KEY." */
+function ownKeys(logs: ApplicationLogs) {
+  return logEnvironments
+    .filter((name) => logs.environments[name].apiKeyEnv || logs.environments[name].appKeyEnv)
+    .map((name) => {
+      const keys = withEnvironmentKeys(logs, name);
+      return ` ${logs.environments[name].label ?? logEnvironmentLabels[name]} uses ${keys.apiKeyEnv} and ${keys.appKeyEnv}.`;
+    })
+    .join("");
 }
 
 export async function investigateLogs(config: AgentConfig, applicationId: string, search: LogSearch, env: NodeJS.ProcessEnv = process.env): Promise<LogSearchResult> {
