@@ -226,6 +226,8 @@ steps:
 
 `defaults` turns each stage on or off. `commands` defines the workflow modes passed with `--only`. `gates` sets where a run waits for `--approve`.
 
+`test_kit: true` under `defaults` turns on the **Test kit** step for every run (it is off otherwise). Either way a run can choose it with `--with=test-kit` or leave it out with `--skip=test-kit`, and the console's "Choose the steps" list has it. After the tests, the agent writes the story's kit from the change into `applications/<id>/test-kits/<KEY>.yaml` (updating one already there). When the run works in the main checkouts on this machine and the services the kit reads are running, the orchestrator runs it, asks the agent up to twice to fix a failed step (the code, or the kit if it expects the wrong thing), and adds the results table to each pull request under "Test kit". Otherwise the pull request says why it was not run. A step with no message and no log line is left for a person.
+
 `tracker` controls the tracker:
 
 | Key | Meaning |

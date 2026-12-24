@@ -23,6 +23,8 @@ export function planPhases(workflow: Workflow): Phase[] {
   if (workflow.integration_testing || workflow.create_integration_testing_subtask) {
     phases.push("integration_testing");
   }
+  // A test kit is written for a change, so a run that builds or tests nothing has none.
+  if (workflow.test_kit && (workflow.development || workflow.developer_testing || workflow.integration_testing)) phases.push("test_kit");
   if (workflow.gates.approve_before_pr && workflow.create_pr) {
     phases.push("gate_pr");
   }
@@ -98,6 +100,7 @@ export function phaseLabels(trackerLabel: string): Record<Phase, string> {
     development: "Development and unit tests",
     developer_testing: "Developer testing",
     integration_testing: "Integration tests",
+    test_kit: "Test kit",
     gate_pr: "Wait for pull request approval",
     pull_request: "Open pull requests",
     pr_review: "Review pull requests",

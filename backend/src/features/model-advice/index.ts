@@ -21,6 +21,7 @@ const needs: Record<string, "small" | "middle"> = {
   pull_request: "small",
   pr_report: "small",
   test_design: "middle",
+  test_kit: "middle",
   bug_investigation: "middle",
   impact_analysis: "middle",
   pr_review: "middle",

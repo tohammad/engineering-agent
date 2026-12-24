@@ -40,6 +40,10 @@ export function testKitsFor(config: AgentConfig, applicationId: string, admin: b
       return { cluster: cluster.id, partition: result.partition, offset: String(result.offset) };
     },
     logFile: (serviceId) => servicesFor(config, app.id).logFile(serviceId),
+    async notRunning(serviceIds) {
+      const statuses = await servicesFor(config, app.id).status();
+      return serviceIds.filter((id) => !statuses.some((item) => item.id === id && (item.state === "running" || item.state === "external")));
+    },
     async searchLogs(environment, text, logService, minutes) {
       const result = await investigateLogs(config, app.id, { environment: environment as "dev" | "uat" | "prod", view: "all", text, minutes: minutes as 15, groups: [], services: logService ? [logService] : [], codes: [] });
       return result.events.map((event) => event.message);

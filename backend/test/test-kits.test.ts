@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { TestKitRunner, normalizeKit, readableLine, type TestKitDeps } from "../src/features/test-kits/index.js";
+import { TestKitRunner, normalizeKit, readableLine, type TestKitDeps } from "../src/pipeline/test-kits/index.js";
 
 const kitYaml = `
 title: Orders send a receipt

@@ -24,7 +24,7 @@ export interface About {
   phases: Array<{ phase: string; readOnly: boolean }>;
 }
 
-const phaseOrder = ["story_writing", "bug_investigation", "impact_analysis", "gate_implementation", "test_design", "development", "developer_testing", "integration_testing", "gate_pr", "pull_request", "pr_review", "gate_merge", "merge", "gate_deploy", "deploy", "deploy_tests", "tracker_closeout"] as const;
+const phaseOrder = ["story_writing", "bug_investigation", "impact_analysis", "gate_implementation", "test_design", "development", "developer_testing", "integration_testing", "test_kit", "gate_pr", "pull_request", "pr_review", "gate_merge", "merge", "gate_deploy", "deploy", "deploy_tests", "tracker_closeout"] as const;
 
 const readPackage = (file: string): { dependencies: Record<string, string>; devDependencies: Record<string, string> } => {
   try {

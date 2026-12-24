@@ -16,6 +16,7 @@ import { reviewStage } from "./reviewer.js";
 import { testDesignStage } from "./test-design.js";
 import { ensureWorkspace, needsWorkspace } from "./workspace.js";
 import { developerTestStage, integrationTestStage } from "./tester.js";
+import { testKitStage } from "./test-kit.js";
 
 /** Runs one stage of a run. Gates are handled by the run loop and never reach here. */
 export function executeStage(phase: Phase, run: RunContext) {
@@ -40,6 +41,8 @@ async function executeStageInner(phase: Phase, run: RunContext) {
       return developerTestStage(run);
     case "integration_testing":
       return integrationTestStage(run);
+    case "test_kit":
+      return testKitStage(run);
     case "pull_request":
       return pullRequestStage(run);
     case "pr_review":

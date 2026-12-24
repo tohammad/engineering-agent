@@ -11,6 +11,8 @@ export interface TestKitDeps {
   logFile(serviceId: string): string;
   /** Lines of a logs.yaml environment that contain the text, from the last minutes. */
   searchLogs(environment: string, text: string, logService: string | undefined, minutes: number): Promise<string[]>;
+  /** Of these local services, the ones that are not running. */
+  notRunning?(serviceIds: string[]): Promise<string[]>;
   sleep?(ms: number): Promise<void>;
   now?(): number;
 }
@@ -76,6 +78,11 @@ export class TestKitRunner {
   ) {
     this.sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.now = deps.now ?? Date.now;
+  }
+
+  /** Of these local services, the ones that are not running, so a run can say what to start. */
+  notRunning(serviceIds: string[]) {
+    return this.deps.notRunning ? this.deps.notRunning(serviceIds) : Promise.resolve([]);
   }
 
   list() {

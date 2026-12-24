@@ -27,6 +27,8 @@ export interface OrchestratorDeps {
   jenkinsFor?: (app: Application) => Jenkins;
   /** Runs the integration suites. Defaults to starting the configured services and suites on this machine. */
   runIntegration?: IntegrationRunner;
+  /** Runs an application's test kits. Tests give one with fakes; otherwise the local services and Kafka are used. */
+  testKits?: (config: import("../../platform/config/index.js").AgentConfig, applicationId: string) => import("../test-kits/runner.js").TestKitRunner;
   /** The test management tool for an application. Defaults to the one in its test_management settings. */
   testManagerFor?: (app: Application) => import("../testing/xray.js").TestManager | undefined;
   /** HTTP for the health checks after a deploy. Defaults to fetch. Tests supply a fake. */

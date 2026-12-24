@@ -9,6 +9,7 @@ export const stepInfo: Array<{ id: string; label: string; summary: string; phase
   { id: "unit-tests", label: "Unit tests", summary: "Adds and runs unit tests for the change.", phase: "development" },
   { id: "developer-testing", label: "Developer testing", summary: "Runs and checks the change the way a developer would before handing it over.", phase: "developer_testing" },
   { id: "integration-testing", label: "Integration tests", summary: "Adds end-to-end and integration tests, then runs every suite.", phase: "integration_testing" },
+  { id: "test-kit", label: "Test kit", summary: "Writes the messages to send and the log lines that prove each step, runs them on the local services, and puts the results in the pull request.", phase: "test_kit" },
   { id: "pr", label: "Pull request", summary: "Pushes the branch and opens a pull request.", phase: "pull_request" },
 ];
 
@@ -53,7 +54,7 @@ export function stepOverrides(defaults: Record<string, boolean>, chosen: Record<
   return Object.fromEntries(Object.entries(chosen).filter(([name, on]) => Boolean(defaults[name]) !== on));
 }
 
-const stageOrder = ["story_writing", "bug_investigation", "impact_analysis", "gate_implementation", "test_design", "development", "developer_testing", "integration_testing", "gate_pr", "pull_request"];
+const stageOrder = ["story_writing", "bug_investigation", "impact_analysis", "gate_implementation", "test_design", "development", "developer_testing", "integration_testing", "test_kit", "gate_pr", "pull_request"];
 
 /** The mode's stages with the chosen steps added or taken out, for the preview. The server plans the real list when the run starts. */
 export function stagesFor(phases: Array<{ id: string; label: string }>, chosen: Record<string, boolean>, labels: Record<string, string>) {

@@ -79,6 +79,14 @@ export const agents: AboutAgent[] = [
     where: ["pipeline/stages/tester.ts", "pipeline/integration/runner.ts"],
   },
   {
+    id: "test-kit", name: "Test kit writer", group: "pipeline", phase: "test_kit", how: "mixed",
+    purpose: "Writes the story's test kit (the messages to send and the log lines that prove each step), runs it on the local services, and puts the results in the pull request.",
+    trigger: "After the tests, when the run includes the Test kit step.",
+    reads: "The branch's diff, the application's services, Kafka topics and log services.", produces: "test-kits/<KEY>.yaml in the application's folder, local results, a results table in the pull request.",
+    guardrails: ["The kit is checked by the same parser the Test kits page uses before it is saved.", "It runs only on this machine's own services, never sends to a cluster that asks for a typed confirmation, and is skipped when the run works in its own worktree."],
+    where: ["pipeline/stages/test-kit.ts", "pipeline/test-kits/runner.ts"],
+  },
+  {
     id: "pull-request", name: "Pull request writer", group: "pipeline", phase: "pull_request", how: "mixed",
     purpose: "The coder pushes the branch and writes the description; the orchestrator opens one pull request for each changed repository.",
     trigger: "After the tests, when the pull request gate allows it.",

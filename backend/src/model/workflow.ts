@@ -52,6 +52,8 @@ export interface Workflow {
   test_design?: boolean;
   /** This run asked for test design by name (--with=test-design), so it is planned even when nothing is built or tested, as in an analysis-only run. */
   test_design_requested?: boolean;
+  /** Write a test kit for the story after its tests (the messages to send and the log lines that prove each step), run it on the local services, and put the results in the pull request. Off unless workflow.yaml or the run turns it on. */
+  test_kit?: boolean;
   /** Draft a tracker story from a requirement. Off unless the run is writing a story. */
   story_writing: boolean;
   /** Find the root cause of a bug and write the report. On only in the investigate-bug and resolve-bug modes. */
@@ -82,6 +84,8 @@ export type Phase =
   | "development"
   | "developer_testing"
   | "integration_testing"
+  /** Writing the story's test kit and running it on the local services. */
+  | "test_kit"
   | "gate_pr"
   | "pull_request"
   | "pr_review"

@@ -21,6 +21,7 @@ const workflowKeys: Array<keyof Omit<Workflow, "gates" | "tracker" | "delivery">
 
 const skipAliases: Record<string, string> = {
   "test-design": "test_design",
+  "test-kit": "test_kit",
   story: "story_writing",
   "story-writing": "story_writing",
   "impact-analysis": "impact_analysis",
@@ -39,7 +40,7 @@ const skipAliases: Record<string, string> = {
 };
 
 /** The steps a person can switch on or off for one run, by the names --with and --skip take. */
-export const runSteps = ["impact-analysis", "test-design", "development", "unit-tests", "developer-testing", "integration-testing", "pr"] as const;
+export const runSteps = ["impact-analysis", "test-design", "development", "unit-tests", "developer-testing", "integration-testing", "test-kit", "pr"] as const;
 /** The tracker sub-task of each step, also by its --with/--skip name. */
 export const runSubtaskSteps = ["impact-analysis-subtask", "development-subtask", "developer-testing-subtask", "integration-testing-subtask"] as const;
 const stepNames: readonly string[] = [...runSteps, ...runSubtaskSteps];
@@ -113,7 +114,7 @@ export function resolveWorkflow(
   // A stage a run switches on (--with=test-design) is applied before the stages it leaves out, so --skip wins.
   for (const name of overrides.enables ?? []) {
     const key = skipAliases[name] ?? name;
-    if (key in base || key === "test_design") (base as Record<string, boolean>)[key] = true;
+    if (key in base || key === "test_design" || key === "test_kit") (base as Record<string, boolean>)[key] = true;
   }
   for (const skip of skips) {
     const key = skipAliases[skip] ?? skip;

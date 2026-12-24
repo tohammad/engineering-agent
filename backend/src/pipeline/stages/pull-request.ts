@@ -6,6 +6,7 @@ import { pullRequestFile } from "../../platform/config/paths.js";
 import { RunContext } from "../core/deps.js";
 import { ensureIssueLinks, pullRequestMarkdown } from "../core/pull-request-doc.js";
 import { extractCompletion, markdownBeforeCompletion } from "../core/report.js";
+import { testKitSection } from "../test-kits/generate.js";
 import { AgentRunSnapshot, Application, PullRequestRef } from "../../types.js";
 
 import { runAgentStage } from "./stage.js";
@@ -108,7 +109,7 @@ async function openPullRequests(run: RunContext, documents: PullRequestDocument[
       const opened = await scm.openPullRequest({
         repository: document.repository,
         title,
-        description: document.body,
+        description: withTestKit(document.body, state.testKit),
         source: document.branch,
         destination: baseOf(app, document.repository),
       });
@@ -145,6 +146,12 @@ export function mergePullRequestRefs(current: PullRequestRef[], incoming: PullRe
     }
   }
   return next;
+}
+
+/** The test kit's results go under their own heading, once, whoever wrote the rest of the description. */
+function withTestKit(body: string, testKit: RunContext["state"]["testKit"]) {
+  if (!testKit?.file || body.includes("## Test kit")) return body;
+  return `${body.trimEnd()}\n\n${testKitSection(testKit)}`;
 }
 
 function capitalize(value: string) {

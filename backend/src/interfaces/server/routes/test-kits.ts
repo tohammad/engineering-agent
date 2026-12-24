@@ -1,6 +1,6 @@
 import type http from "node:http";
 
-import { kitKeyPattern, testKitsFor } from "../../../features/test-kits/index.js";
+import { kitKeyPattern, testKitsFor } from "../../../pipeline/test-kits/index.js";
 import type { ServerContext } from "./context.js";
 
 const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];

@@ -213,6 +213,8 @@ export interface RunState {
   deployments?: DeploymentRecord[];
   /** The test cases designed for the story's acceptance criteria. */
   testPlan?: TestPlan;
+  /** The test kit this run wrote, and what its local run showed. The pull request carries the report. */
+  testKit?: { key: string; file: string; passed: number; failed: number; notRun: number; report?: string; note?: string };
   /** The root cause report of a bug the run investigated. The fix reads it. */
   rootCause?: RootCause;
   /** The test data the last integration run created, and what became of it. */

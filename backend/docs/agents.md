@@ -24,7 +24,7 @@ Generated from `backend/src/features/about/catalog.ts` and the package.json file
 
 ## A story's run, stage by stage
 
-story_writing (read-only) → bug_investigation (read-only) → impact_analysis (read-only) → gate_implementation → test_design (read-only) → development → developer_testing → integration_testing → gate_pr → pull_request → pr_review (read-only) → gate_merge → merge → gate_deploy → deploy → deploy_tests → tracker_closeout
+story_writing (read-only) → bug_investigation (read-only) → impact_analysis (read-only) → gate_implementation → test_design (read-only) → development → developer_testing → integration_testing → test_kit → gate_pr → pull_request → pr_review (read-only) → gate_merge → merge → gate_deploy → deploy → deploy_tests → tracker_closeout
 
 ## Stage agents
 
@@ -111,6 +111,18 @@ Adds Playwright and integration tests, runs every suite itself, and sends failur
 - **Produces:** Suite results, evidence for each acceptance criterion, a report.
 - **Guardrails:** The suites are run by the orchestrator, so a result is evidence and not the agent's word. Services start on isolated ports and a test database, under a lock so two runs do not collide.
 - **Code:** `pipeline/stages/tester.ts`, `pipeline/integration/runner.ts`
+
+### Test kit writer
+
+Writes the story's test kit (the messages to send and the log lines that prove each step), runs it on the local services, and puts the results in the pull request.
+
+- **How:** code does the checks, an AI session does the judgement
+- **Access:** Can edit files, in the run's own worktree.
+- **Starts:** After the tests, when the run includes the Test kit step.
+- **Reads:** The branch's diff, the application's services, Kafka topics and log services.
+- **Produces:** test-kits/<KEY>.yaml in the application's folder, local results, a results table in the pull request.
+- **Guardrails:** The kit is checked by the same parser the Test kits page uses before it is saved. It runs only on this machine's own services, never sends to a cluster that asks for a typed confirmation, and is skipped when the run works in its own worktree.
+- **Code:** `pipeline/stages/test-kit.ts`, `pipeline/test-kits/runner.ts`
 
 ### Pull request writer
 
