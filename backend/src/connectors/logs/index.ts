@@ -1,6 +1,6 @@
 import { AgentConfig, applicationById } from "../../platform/config/index.js";
 import { cloudWatchApi, searchCloudWatch, LogSearch, LogSearchResult } from "./cloudwatch.js";
-import { datadogApi, searchDatadog } from "./datadog.js";
+import { datadogApi, searchDatadog, withEnvironmentKeys } from "./datadog.js";
 import { isInsightsQuery } from "./insights.js";
 import { environmentHasSources, logEnvironmentLabels, logEnvironments } from "./settings.js";
 
@@ -53,6 +53,6 @@ export async function investigateLogs(config: AgentConfig, applicationId: string
   if (app.logs.provider === "datadog" && isInsightsQuery(search.text)) {
     throw new Error("That is a CloudWatch Logs Insights query. This application reads Datadog, so search with words, a service, or a code.");
   }
-  if (app.logs.provider === "datadog") return searchDatadog(app.logs, search, datadogApi(app.logs, env));
+  if (app.logs.provider === "datadog") return searchDatadog(app.logs, search, datadogApi(withEnvironmentKeys(app.logs, search.environment), env));
   return searchCloudWatch(app.logs, search, await cloudWatchApi(app.logs, env));
 }

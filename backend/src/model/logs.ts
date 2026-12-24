@@ -10,6 +10,9 @@ export interface LogEnvironmentSettings {
   query?: string;
   /** The name shown for this slot, such as Sandbox for dev. */
   label?: string;
+  /** Datadog: variables holding this slot's own keys, when it lives in another Datadog account. */
+  apiKeyEnv?: string;
+  appKeyEnv?: string;
 }
 
 /** A deployable service whose lines can be picked out of a shared log group. */

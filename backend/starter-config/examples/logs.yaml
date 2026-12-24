@@ -29,6 +29,8 @@ environments:
 #   environments:
 #     prod:
 #       query: env:prod            # the Datadog log query for this environment
+#       api_key_env: DD_PROD_API_KEY   # optional: this environment's own keys, when it is another Datadog account
+#       app_key_env: DD_PROD_APP_KEY
 #   services:
 #     - id: api
 #       label: API

@@ -62,7 +62,9 @@ function normalizeEnvironment(raw: RawEnvironment | undefined, source: string): 
   const query = String(raw?.query ?? "").trim();
   if (/[\n\r]/.test(query)) throw new Error(`${source} has a query with a line break.`);
   const label = String(raw?.label ?? "").trim().slice(0, 40);
-  return { prefix: prefix || undefined, logGroups, ...(query ? { query } : {}), ...(label ? { label } : {}) };
+  const apiKeyEnv = String(raw?.api_key_env ?? "").trim();
+  const appKeyEnv = String(raw?.app_key_env ?? "").trim();
+  return { prefix: prefix || undefined, logGroups, ...(query ? { query } : {}), ...(label ? { label } : {}), ...(apiKeyEnv ? { apiKeyEnv } : {}), ...(appKeyEnv ? { appKeyEnv } : {}) };
 }
 
 function normalizeServices(raw: RawService[] | undefined, source: string): LogService[] {
@@ -92,6 +94,8 @@ interface RawEnvironment {
   query?: string;
   prefix?: string;
   log_groups?: string[];
+  api_key_env?: string;
+  app_key_env?: string;
 }
 
 interface RawLogs {

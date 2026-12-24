@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { normalizeApplication } from "../src/platform/config/index.js";
 import { searchCloudWatch } from "../src/connectors/logs/cloudwatch.js";
-import { datadogApi, searchDatadog } from "../src/connectors/logs/datadog.js";
+import { datadogApi, searchDatadog, withEnvironmentKeys } from "../src/connectors/logs/datadog.js";
 import { insightTimestamp, parseInsightsQuery } from "../src/connectors/logs/insights.js";
 import { investigateLogs } from "../src/connectors/logs/index.js";
 import type { AgentConfig } from "../src/platform/config/index.js";
@@ -215,6 +215,21 @@ test("the Datadog call sends the keys as headers, to the site's own host, and ex
   assert.equal(seen?.headers["DD-API-KEY"], "key-1");
   const refused = datadogApi(logs, { DD_API_KEY: "key-1", DD_APP_KEY: "app-2" }, (async () => ({ ok: false, status: 403, text: async () => "Forbidden" })) as never);
   await assert.rejects(refused.search({ filter: { query: "*", from: "a", to: "b" }, sort: "-timestamp", page: { limit: 1 } }), (error: Error) => /logs_read_data/.test(error.message) && !/key-1|app-2/.test(error.message));
+});
+
+test("an environment can use its own Datadog keys, and the others keep the shared ones", async () => {
+  const logs = normalizeLogs({ provider: "datadog", environments: { prod: { query: "env:prod", api_key_env: "DD_PROD_API_KEY", app_key_env: "DD_PROD_APP_KEY" } } });
+  const env = { DD_API_KEY: "shared-1", DD_APP_KEY: "shared-2", DD_PROD_API_KEY: "prod-1", DD_PROD_APP_KEY: "prod-2" };
+  const sent: string[] = [];
+  const fetcher = (async (_url: string, init: { headers: Record<string, string> }) => {
+    sent.push(`${init.headers["DD-API-KEY"]}/${init.headers["DD-APPLICATION-KEY"]}`);
+    return { ok: true, json: async () => ({ data: [] }) };
+  }) as never;
+  const body = { filter: { query: "*", from: "a", to: "b" }, sort: "-timestamp", page: { limit: 1 } };
+  await datadogApi(withEnvironmentKeys(logs, "prod"), env, fetcher).search(body);
+  await datadogApi(withEnvironmentKeys(logs, "uat"), env, fetcher).search(body);
+  assert.deepEqual(sent, ["prod-1/prod-2", "shared-1/shared-2"]);
+  assert.throws(() => datadogApi(withEnvironmentKeys(logs, "prod"), { DD_API_KEY: "a", DD_APP_KEY: "b" }), /Set DD_PROD_API_KEY and DD_PROD_APP_KEY/);
 });
 
 test("a slot can be shown under another name, such as Sandbox for dev", () => {

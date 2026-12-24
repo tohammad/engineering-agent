@@ -1,4 +1,4 @@
-import { ApplicationLogs } from "../../types.js";
+import { ApplicationLogs, LogEnvironmentName } from "../../types.js";
 import { resolveServices, LogHit, LogSearch, LogSearchResult } from "./cloudwatch.js";
 import { assertCodes, describeLine, matchesCodes } from "./group.js";
 import { classifyLog, LogView, matchesView } from "./signals.js";
@@ -126,6 +126,12 @@ export async function searchDatadog(logs: ApplicationLogs, search: LogSearch, ap
   }
   hits.sort((left, right) => right.timestamp.localeCompare(left.timestamp));
   return { provider: "datadog", environment: search.environment, view: search.view, minutes: search.minutes, groups: [...new Set(hits.map((hit) => hit.group).filter(Boolean))], events: hits, truncated };
+}
+
+/** The logs settings with the keys of one environment, when it names its own. */
+export function withEnvironmentKeys(logs: ApplicationLogs, environment: LogEnvironmentName): ApplicationLogs {
+  const own = logs.environments[environment];
+  return { ...logs, apiKeyEnv: own?.apiKeyEnv ?? logs.apiKeyEnv, appKeyEnv: own?.appKeyEnv ?? logs.appKeyEnv };
 }
 
 /** Datadog's log search over HTTPS. The keys come from the environment variables the logs.yaml names. */
