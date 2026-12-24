@@ -1,0 +1,8 @@
+id: github
+kind: scm
+provider: github
+label: GitHub
+namespace: acme
+description: GitHub owner or organization.
+# token_env: GITHUB_TOKEN
+# web_url: https://github.example.com

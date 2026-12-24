@@ -1,0 +1,6 @@
+id: codecommit
+kind: scm
+provider: codecommit
+label: AWS CodeCommit
+region: us-east-1
+description: CodeCommit repositories in this region.

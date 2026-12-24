@@ -1,0 +1,10 @@
+# Copy to config/tools/jira.yaml for every application, or to
+# config/applications/<id>/tools/jira.yaml when one application uses another site.
+id: jira
+kind: tracker
+type: jira
+label: Jira
+base_url: ${JIRA_BASE_URL}
+email_env: JIRA_EMAIL
+token_env: JIRA_API_TOKEN
+description: Jira Cloud site. Credentials stay in the named environment variables.

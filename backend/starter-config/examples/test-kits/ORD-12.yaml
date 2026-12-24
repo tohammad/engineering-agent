@@ -1,0 +1,38 @@
+# A test kit: how to test one story or bug, and the log lines that prove each step.
+# Put it in agent-config/applications/<id>/test-kits/<ticket key>.yaml. The console's Test kits page (#testkits) runs it.
+title: A paid order sends one receipt
+summary: |
+  When an order is paid, the orders service sends one receipt. A second payment message for the same order sends nothing.
+links:
+  - { label: Story, url: "https://example.atlassian.net/browse/ORD-12" }
+  - { label: Pull request, url: "https://example.com/acme/orders/pull-requests/42" }
+variables:
+  - { name: order, label: Order id }
+  - { name: shop, label: Shop id, default: acme }
+setup:
+  - Start the orders service from the Local services page.
+  - Make sure the orderPaid topic exists on the local cluster.
+steps:
+  - id: first-payment
+    title: The first payment sends a receipt
+    send:
+      kafka:
+        topic: orderPaid
+        key: "{order}"
+        value: { orderId: "{order}", shopId: "{shop}", paidAt: "{now}" }
+    expect:
+      # service: the services.yaml id whose log has the line (local). log_service: the logs.yaml service to search (an environment).
+      - { log: "receipt sent for order {order}", service: orders, log_service: orders-api }
+  - id: second-payment
+    title: A second payment for the same order sends nothing
+    send:
+      kafka:
+        topic: orderPaid
+        key: "{order}"
+        value: { orderId: "{order}", shopId: "{shop}", paidAt: "{now}" }
+    expect:
+      - { log: "receipt already sent for order {order}", service: orders, log_service: orders-api }
+    wait_seconds: 30
+  - id: mail
+    title: The receipt shows the order total
+    note: Open the test mailbox and check the receipt. Mark the step passed or failed.

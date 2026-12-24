@@ -1,0 +1,35 @@
+# Copy to config/applications/<id>/logs.yaml
+# Credentials stay in backend/.env. This file only names the variables and the log groups.
+provider: cloudwatch
+region: ${AWS_REGION:-us-east-1}
+access_key_env: AWS_ACCESS_KEY_ID
+secret_key_env: AWS_SECRET_ACCESS_KEY
+# session_token_env: AWS_SESSION_TOKEN
+
+# Services that share a log group. match is the container, pod, or image name that appears in the line.
+# services:
+#   - id: api
+#     label: API
+#     match: billing-api
+
+environments:
+  dev:
+    # prefix lists every CloudWatch group under this name when a search runs.
+    # prefix: /aws/lambda/example-dev
+    log_groups: []
+  uat:
+    log_groups: []
+  prod:
+    log_groups: []
+
+# Datadog instead of CloudWatch: set provider: datadog, then
+#   site: datadoghq.com            # or datadoghq.eu, us3.datadoghq.com, us5.datadoghq.com, ap1.datadoghq.com
+#   api_key_env: DD_API_KEY        # keys go in backend/.env; the application key needs logs_read_data
+#   app_key_env: DD_APP_KEY
+#   environments:
+#     prod:
+#       query: env:prod            # the Datadog log query for this environment
+#   services:
+#     - id: api
+#       label: API
+#       match: billing-api         # the value of the service tag

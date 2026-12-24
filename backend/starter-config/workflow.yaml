@@ -1,0 +1,108 @@
+workflow:
+  defaults:
+    # Draft a story from a requirement. On only for the story command, or when a run passes --write-story.
+    story_writing: false
+    impact_analysis: true
+    create_impact_analysis_subtask: true
+    development: true
+    create_development_subtask: true
+    unit_tests: true
+    developer_testing: true
+    create_developer_testing_subtask: true
+    # Runs after developer testing: the agent adds end-to-end and integration tests for the acceptance
+    # criteria, then every suite in the application's integration_testing section runs (Playwright included).
+    integration_testing: true
+    create_integration_testing_subtask: true
+    create_pr: true
+    tracker_updates: true
+
+  gates:
+    approve_before_implementation: false
+    approve_before_pr: true
+
+  tracker:
+    # Leave the issue status alone. Many workflows require several fields on each transition.
+    update_status: false
+    # Do not post comments on stories or subtasks. Set true, or JIRA_ADD_COMMENTS=true, to post them.
+    add_comments: false
+    # One comment on each story that the run keeps up to date: stages, current activity, links. Edited in place.
+    live_progress: false
+    # Least seconds between edits. A stage change is always sent at once.
+    live_interval_seconds: 8
+    # Set false to write subtasks under outputs.subtasks instead of creating them in the tracker.
+    create_subtasks: true
+    start_status: In Progress
+    pull_request_status: In Review
+    # Fallback issue type for subtasks. The kind-specific names below are tried first.
+    subtask_issue_type: Sub-task
+    subtask_issue_types:
+      impact: Sub-task
+      development: Sub-task
+      testing: Sub-task
+      integration: Sub-task
+    # Titles of the stage subtasks. Existing subtasks with these titles are reused.
+    subtask_titles:
+      impact: Impact Analysis
+      development: Development
+      testing: Developer Testing
+      integration: Integration Testing
+    # Issue type used when a written story is published.
+    story_issue_type: Story
+
+  commands:
+    full:
+      all: true
+    analysis:
+      impact_analysis: true
+      create_impact_analysis_subtask: true
+      development: false
+      create_development_subtask: false
+      unit_tests: false
+      developer_testing: false
+      create_developer_testing_subtask: false
+      integration_testing: false
+      create_integration_testing_subtask: false
+      create_pr: false
+    code-only:
+      impact_analysis: false
+      create_impact_analysis_subtask: false
+      development: true
+      create_development_subtask: false
+      unit_tests: true
+      developer_testing: false
+      create_developer_testing_subtask: false
+      integration_testing: false
+      create_integration_testing_subtask: false
+      create_pr: false
+    # Only the integration stage, on a branch that already has the story's code.
+    integration:
+      impact_analysis: false
+      create_impact_analysis_subtask: false
+      development: false
+      create_development_subtask: false
+      unit_tests: false
+      developer_testing: false
+      create_developer_testing_subtask: false
+      integration_testing: true
+      create_integration_testing_subtask: true
+      create_pr: false
+    manual-subtasks:
+      all: true
+      create_impact_analysis_subtask: false
+      create_development_subtask: false
+      create_developer_testing_subtask: false
+      create_integration_testing_subtask: false
+    # Write the story and stop. Implementation is a later run, from the tracker issue or the local file.
+    story:
+      story_writing: true
+      impact_analysis: false
+      create_impact_analysis_subtask: false
+      development: false
+      create_development_subtask: false
+      unit_tests: false
+      developer_testing: false
+      create_developer_testing_subtask: false
+      integration_testing: false
+      create_integration_testing_subtask: false
+      create_pr: false
+      tracker_updates: false

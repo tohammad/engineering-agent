@@ -1,0 +1,54 @@
+# Settings for this installation. To keep them outside the product, copy this folder elsewhere
+# and set AGENT_CONFIG_DIR in backend/.env.
+# Any value can read an environment variable: ${NAME}, or ${NAME:-fallback} when it may be unset.
+# Relative paths resolve against backend/.
+
+product:
+  # Shown in the console header, in logs, and in tracker comments.
+  name: Engineering Agent
+
+tracker:
+  # Issue tracker type. Supported: jira.
+  type: jira
+  base_url: ${JIRA_BASE_URL}
+  # Regular expression for an issue key. Each application then claims its own project prefixes
+  # (for example PROJ) in config/applications/<id>/application.yaml.
+  key_pattern: "[A-Z][A-Z0-9]+-\\d+"
+  # Roadmap dates: leaving one of these statuses is when work started, and entering a done status is when it finished. A done status
+  # that the tracker still counts as in progress (for example "Verified") also ends the work on the roadmap.
+  # not_started_statuses: ["To Do", "Backlog", "Open"]
+  # done_statuses: ["Done", "Closed", "Resolved"]
+
+workspace:
+  # Folder that holds the product checkouts and the generated documents.
+  root: ${AGENT_WORKSPACE:-../..}
+
+# Folders for generated documents, relative to workspace.root.
+outputs:
+  impact_analysis: impact_analysis
+  subtasks: subtasks
+  pull_requests: pull_requests
+  integration_tests: integration_tests
+  # Files attached to runs from the console. Inside the workspace so a local agent can open them.
+  attachments: attachments
+  # Stories drafted by the agent. Each story is a folder with story.json and STORY.md.
+  stories: stories
+
+# Saved run state and the active agent account, relative to backend/.
+state:
+  dir: .agent-runs
+
+# Run history in a database, in addition to the files under state.dir.
+# driver: off | postgres | mongodb. Off keeps the files and does not connect.
+history:
+  driver: ${RUN_HISTORY_DRIVER:-off}
+  url: ${RUN_HISTORY_URL:-}
+  # MongoDB database name when the url does not include one. Postgres uses the database in the url.
+  database: ${RUN_HISTORY_DATABASE:-engineering_agent}
+
+server:
+  port: ${PORT:-8787}
+  # Bearer token required by the HTTP API and console. Leave empty for open access on a trusted machine.
+  token: ${MOBILE_TRIGGER_TOKEN:-}
+  # Built console served by the listener.
+  ui_dist: ../ui/dist

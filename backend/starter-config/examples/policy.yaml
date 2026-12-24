@@ -1,0 +1,25 @@
+# Copy to <config>/applications/<id>/policy.yaml. Everything here is optional: a part you leave out uses the
+# engine's generic default. The engine holds no product's formats; the product writes them here.
+tickets:
+  min_description_chars: 40
+  min_criteria: 1
+  title_min_words: 3
+  extra_vague_words: []        # words that make an acceptance criterion untestable, besides the engine's
+  extra_placeholders: []       # regular expressions that show a ticket is unfinished
+
+  bug:
+    # Replaces the engine's bug sections. Each one is found by its words (regular expressions, case ignored).
+    sections:
+      - id: steps
+        label: Steps to reproduce
+        match: ["steps?\\s+to\\s+reproduce"]
+        numbered_lines: 2        # two numbered lines also count
+        required: true           # false: said, but does not stop the ticket
+        hint: 'Add a "Steps to reproduce" list.'
+    guide:                       # advice to the author, after the headings of the application's template
+      - "Say what you saw, not what a test expects."
+
+  story:
+    sections: []
+  task:
+    sections: []

@@ -1,0 +1,8 @@
+id: bitbucket
+kind: scm
+provider: bitbucket
+label: Bitbucket
+namespace: acme-team
+description: Bitbucket Cloud workspace.
+# user_env: BITBUCKET_EMAIL
+# token_env: BITBUCKET_API_TOKEN

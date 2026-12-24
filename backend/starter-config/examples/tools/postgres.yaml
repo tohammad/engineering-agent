@@ -1,0 +1,6 @@
+id: postgres
+kind: database
+driver: postgres
+label: PostgreSQL
+url_env: DATABASE_URL
+description: Application database. The connection string stays in DATABASE_URL and is not shown to the agent.

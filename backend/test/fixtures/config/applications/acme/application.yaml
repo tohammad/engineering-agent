@@ -1,0 +1,42 @@
+id: acme
+name: Acme Platform
+enabled: true
+projects:
+  - ACME
+routing_keywords:
+  - acme
+  - checkout
+scm:
+  provider: bitbucket
+  namespace: acme-team
+default_branch: master
+execution: local
+conventions:
+  branch: "{key}"
+  commit_message: "{key}: {message}"
+instructions: instructions.md
+repositories:
+  - name: core-api
+    stack: node-monorepo
+    role: Express monolith and NestJS services.
+  - name: web-app
+    stack: react
+    role: Customer frontend.
+  - name: partner-portal
+    stack: react
+    role: Partner UI.
+  - name: public-api
+    stack: node
+    role: External REST API.
+  - name: integration-hub
+    stack: nestjs
+    role: Partner integrations over Kafka.
+  - name: ai-service
+    stack: python
+    role: FastAPI AI service.
+  - name: ledger
+    stack: go
+    role: Ledger service.
+integration_testing:
+  max_fix_attempts: 2
+  suites: []

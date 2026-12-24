@@ -1,0 +1,108 @@
+import fs from "node:fs";
+import path from "node:path";
+import yaml from "yaml";
+import { interpolate } from "../../platform/config/env.js";
+import { ApplicationLogs, LogEnvironmentName, LogEnvironmentSettings, LogProviderId, LogService } from "../../types.js";
+
+export const logEnvironments: LogEnvironmentName[] = ["dev", "uat", "prod"];
+
+export const logEnvironmentLabels: Record<LogEnvironmentName, string> = {
+  dev: "Dev",
+  uat: "UAT",
+  prod: "Prod",
+};
+
+/** Reads applications/<id>/logs.yaml. Missing file means this application has no log search. */
+export function readApplicationLogs(dir: string | undefined, env: NodeJS.ProcessEnv = process.env): ApplicationLogs | undefined {
+  if (!dir) return undefined;
+  const file = path.join(dir, "logs.yaml");
+  if (!fs.existsSync(file)) return undefined;
+  const raw = interpolate(yaml.parse(fs.readFileSync(file, "utf8")) ?? {}, env) as RawLogs;
+  return normalizeLogs(raw, file);
+}
+
+export function normalizeLogs(raw: RawLogs, source = "logs.yaml"): ApplicationLogs {
+  const provider = String(raw.provider ?? "cloudwatch").trim().toLowerCase();
+  if (provider !== "cloudwatch" && provider !== "datadog") {
+    throw new Error(`${source} has provider "${raw.provider ?? ""}". Use cloudwatch or datadog.`);
+  }
+  const environments = {} as ApplicationLogs["environments"];
+  for (const name of logEnvironments) {
+    environments[name] = normalizeEnvironment(raw.environments?.[name], `${source} environments.${name}`);
+  }
+  return {
+    provider: provider as LogProviderId,
+    region: String(raw.region ?? "").trim(),
+    accessKeyEnv: String(raw.access_key_env ?? "AWS_ACCESS_KEY_ID").trim() || "AWS_ACCESS_KEY_ID",
+    secretKeyEnv: String(raw.secret_key_env ?? "AWS_SECRET_ACCESS_KEY").trim() || "AWS_SECRET_ACCESS_KEY",
+    sessionTokenEnv: String(raw.session_token_env ?? "").trim() || undefined,
+    ...(provider === "datadog"
+      ? {
+          site: String(raw.site ?? "datadoghq.com").trim() || "datadoghq.com",
+          apiKeyEnv: String(raw.api_key_env ?? "DD_API_KEY").trim() || "DD_API_KEY",
+          appKeyEnv: String(raw.app_key_env ?? "DD_APP_KEY").trim() || "DD_APP_KEY",
+        }
+      : {}),
+    environments,
+    services: normalizeServices(raw.services, source),
+  };
+}
+
+export function environmentHasSources(settings: LogEnvironmentSettings, provider: LogProviderId = "cloudwatch") {
+  return provider === "datadog" ? Boolean(settings.query) : Boolean(settings.prefix) || settings.logGroups.length > 0;
+}
+
+function normalizeEnvironment(raw: RawEnvironment | undefined, source: string): LogEnvironmentSettings {
+  const prefix = String(raw?.prefix ?? "").trim().replace(/\/+$/, "");
+  const logGroups = [...new Set((raw?.log_groups ?? []).map((group) => String(group).trim()).filter(Boolean))];
+  for (const group of logGroups) {
+    if (group.includes("..") || /[\n\r]/.test(group)) throw new Error(`${source} has an invalid log group "${group}".`);
+  }
+  if (prefix.includes("..")) throw new Error(`${source} has an invalid prefix.`);
+  const query = String(raw?.query ?? "").trim();
+  if (/[\n\r]/.test(query)) throw new Error(`${source} has a query with a line break.`);
+  const label = String(raw?.label ?? "").trim().slice(0, 40);
+  return { prefix: prefix || undefined, logGroups, ...(query ? { query } : {}), ...(label ? { label } : {}) };
+}
+
+function normalizeServices(raw: RawService[] | undefined, source: string): LogService[] {
+  const services: LogService[] = [];
+  const seen = new Set<string>();
+  for (const item of raw ?? []) {
+    const id = String(item?.id ?? "").trim().toLowerCase();
+    const match = String(item?.match ?? "").trim();
+    const label = String(item?.label ?? id).trim();
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) throw new Error(`${source} has an invalid service id "${item?.id ?? ""}".`);
+    if (!match || /[\n\r"]/.test(match)) throw new Error(`${source} service "${id}" needs a match without quotes or line breaks.`);
+    if (seen.has(id)) throw new Error(`${source} lists the service "${id}" more than once.`);
+    seen.add(id);
+    services.push({ id, label: label || id, match });
+  }
+  return services;
+}
+
+interface RawService {
+  id?: string;
+  label?: string;
+  match?: string;
+}
+
+interface RawEnvironment {
+  label?: string;
+  query?: string;
+  prefix?: string;
+  log_groups?: string[];
+}
+
+interface RawLogs {
+  provider?: string;
+  region?: string;
+  access_key_env?: string;
+  secret_key_env?: string;
+  session_token_env?: string;
+  site?: string;
+  api_key_env?: string;
+  app_key_env?: string;
+  environments?: Partial<Record<LogEnvironmentName, RawEnvironment>>;
+  services?: RawService[];
+}
