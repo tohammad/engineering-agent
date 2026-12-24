@@ -394,7 +394,7 @@ test("the saved agent account switches until a flag overrides it", () => {
 test("the shipped config is generic: no applications, and no installation's names", () => {
   const config = shippedConfig();
   assert.equal(config.product.name, "Engineering Agent");
-  assert.deepEqual(config.applications, []);
+  assert.deepEqual(config.applications.map((app) => app.id), ["demo"], "the starter ships one sample application");
   assert.deepEqual(config.accounts.map((account) => account.id), ["cursor", "claude"]);
   assert.equal(config.paths.outputs.subtasks, path.join(config.paths.workspaceRoot, "subtasks"));
   assert.throws(() => resolveApplication(config.applications, { projectKey: "PROJ", summary: "", description: "" }), /No enabled application/);

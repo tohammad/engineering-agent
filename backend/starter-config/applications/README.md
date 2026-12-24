@@ -12,7 +12,7 @@ applications/
     templates/         overrides for backend/templates/*.md (optional)
 ```
 
-Start from a starter in `backend/starter-config/examples/applications/` (GitHub, GitLab, Bitbucket, or AWS CodeCommit):
+`demo/` is a sample application, so a fresh checkout has something to run against. Edit it into your own application, or delete it and start from a starter in `backend/starter-config/examples/applications/` (GitHub, GitLab, Bitbucket, or AWS CodeCommit):
 
 ```bash
 cp -r backend/starter-config/examples/applications/github "$AGENT_CONFIG_DIR/applications/my-app"

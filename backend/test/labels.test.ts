@@ -16,7 +16,7 @@ function configWith() {
 }
 
 const config = configWith();
-const app = config.applications[0]!;
+const app = config.applications.find((item) => item.id === "payments")!;
 
 test("every label the configuration names is listed, under the name the configuration gives it", () => {
   const doc = buildLabels(app, config, new Date("2026-11-04T10:00:00Z"));

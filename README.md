@@ -139,9 +139,11 @@ cp .env.example .env                      # tracker, source-control and agent ke
 # Keep your installation's settings outside the product so updates never touch them
 cp -r starter-config ../../my-agent-config
 echo "AGENT_CONFIG_DIR=../../my-agent-config" >> .env
-cp -r starter-config/examples/applications/github ../../my-agent-config/applications/my-app
-#   then set its id, Jira project keys and repositories in application.yaml
+#   then edit applications/demo (or replace it with a starter from starter-config/examples/applications):
+#   set its id, Jira project keys and repositories in application.yaml
 ```
+
+Without `AGENT_CONFIG_DIR` the agent reads `starter-config` itself, which holds one sample application, `demo`, with services, commands, log search and a test kit, so every console page has something to show.
 
 Run a story from the terminal:
 

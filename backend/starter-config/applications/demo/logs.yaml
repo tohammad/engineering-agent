@@ -1,0 +1,18 @@
+# Log search for the Investigate tab. Keys stay in backend/.env (DD_API_KEY, and DD_APP_KEY with logs_read_data).
+# For CloudWatch, see starter-config/examples/logs.yaml.
+provider: datadog
+site: datadoghq.com
+environments:
+  dev:
+    query: env:dev
+  uat:
+    query: env:uat
+  prod:
+    query: env:prod
+    # Prod in another Datadog account: name its own keys.
+    # api_key_env: DD_PROD_API_KEY
+    # app_key_env: DD_PROD_APP_KEY
+services:
+  - id: api
+    label: Demo API
+    match: demo-api

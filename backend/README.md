@@ -24,6 +24,7 @@ backend/
         logs.yaml              CloudWatch groups for dev, UAT, and prod (optional)
         templates/             Overrides for templates/*.md (optional)
   starter-config/              A generic starting installation (no product in it); copy it and set AGENT_CONFIG_DIR
+    applications/demo/         A sample application with services, commands, log search and a test kit
     examples/                  Starters for GitHub, GitLab, Bitbucket, CodeCommit, Jira, PostgreSQL, MongoDB, CloudWatch
   defaults/
     prompts/agent.md           Base rules every agent run receives

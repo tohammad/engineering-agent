@@ -1,0 +1,23 @@
+# A test kit: how to test one story, and the log lines that prove each step. The Test kits page (#testkits) runs it.
+title: An order confirms once
+summary: |
+  Placing an order logs one confirmation. Placing the same order again is refused.
+variables:
+  - { name: order, label: Order id }
+setup:
+  - Start the Demo API and Demo web from the Services page.
+steps:
+  - id: place
+    title: Placing an order logs a confirmation
+    note: Place order {order} in the shop.
+    expect:
+      # service: the services.yaml id whose log has the line (Local). log_service: the logs.yaml service to search (an environment).
+      - { log: "order {order} confirmed", service: api, log_service: api }
+  - id: repeat
+    title: The same order again is refused
+    note: Submit order {order} a second time.
+    expect:
+      - { log: "order {order} already confirmed", service: api, log_service: api }
+  - id: email
+    title: The confirmation email shows the total
+    note: Open the test mailbox and check the email. Mark the step passed or failed.

@@ -1,0 +1,13 @@
+# Repository commands the Commands page may run. Only what is listed here can be run.
+environments:
+  - id: local
+    label: Local
+commands:
+  - id: api-tests
+    label: API unit tests
+    command: npm test
+    cwd: demo-api
+  - id: web-e2e
+    label: Web end-to-end tests
+    command: npx playwright test
+    cwd: demo-web

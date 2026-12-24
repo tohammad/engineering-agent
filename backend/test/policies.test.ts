@@ -17,7 +17,7 @@ function configWith(extraEnv: Record<string, string> = {}) {
 }
 
 const config = configWith();
-const app = config.applications[0];
+const app = config.applications.find((item) => item.id === "payments")!;
 
 test("the policies of an application are described in sections that say where each is set", () => {
   assert.ok(app, "the starter configuration has an application");
@@ -33,7 +33,7 @@ test("nothing secret reaches the policies: no environment values, tokens, accoun
   const withEnv = configWith({ JIRA_API_TOKEN: secrets[0], MOBILE_TRIGGER_TOKEN: secrets[0] });
   (withEnv.intake as any).data.askers = ["5f0000aa000000000000abcd", "Dana Reyes"];
   (withEnv.intake as any).adhoc.approvers = ["5f0000aa000000000000abcd", "Dana Reyes"];
-  const text = JSON.stringify(buildPolicies(withEnv.applications[0], withEnv));
+  const text = JSON.stringify(buildPolicies(withEnv.applications.find((item) => item.id === "payments")!, withEnv));
   for (const secret of secrets) assert.ok(!text.includes(secret), "no secret value");
   assert.ok(!text.includes("5f0000aa000000000000abcd"), "an account id is not shown");
   assert.ok(!/salt/i.test(text), "no salt");

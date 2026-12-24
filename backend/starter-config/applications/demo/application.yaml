@@ -1,0 +1,31 @@
+# A sample application, so a fresh checkout has something to look at and run against.
+# Copy this folder for your own application, or start from a host-specific starter in
+# starter-config/examples/applications/ (GitHub, GitLab, Bitbucket, AWS CodeCommit). See backend/README.md for every field.
+id: demo
+name: Demo shop
+enabled: true
+
+# Stories such as DEMO-1 run against this application.
+projects:
+  - DEMO
+
+scm:
+  provider: github
+  # GitHub user or organization that owns the repositories. Defaults to GITHUB_TOKEN for access.
+  namespace: acme
+
+default_branch: main
+execution: local
+
+conventions:
+  branch: "feature/{key}"
+  commit_message: "{key}: {message}"
+
+# Checkouts live under workspace.root (agent.yaml), one folder per repository.
+repositories:
+  - name: demo-web
+    stack: react
+    role: Shop front end. React, Vite, Playwright.
+  - name: demo-api
+    stack: node
+    role: REST API for products, cart and orders. Express, Postgres.

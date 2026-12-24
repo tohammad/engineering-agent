@@ -1,0 +1,13 @@
+# Local services for the Services page and `npm run services`. cwd is relative to workspace.root.
+services:
+  - id: api
+    label: Demo API
+    command: npm run dev
+    cwd: demo-api
+    port: 4000
+  - id: web
+    label: Demo web
+    command: npm run dev -- --port 3000
+    cwd: demo-web
+    port: 3000
+    depends_on: [api]
