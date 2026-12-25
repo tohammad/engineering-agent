@@ -15,8 +15,8 @@ export interface EpicRun {
   deploy?: boolean;
   /**
    * Where each story's pull request goes. base (new runs): every pull request goes to the run's base, and each story starts from the branch of
-   * the story before it. previous (runs started before this existed): each pull request goes to the branch of the story before it, and is
-   * moved to the base once that one is merged.
+   * the story before it. previous (chosen when the run is started, and the mode of runs started before this existed): each pull request goes to
+   * the branch of the story before it, and is moved to the base once that one is merged.
    */
   prInto?: "base" | "previous";
   state: "active" | "paused" | "finished";

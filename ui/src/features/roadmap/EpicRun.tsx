@@ -20,6 +20,7 @@ export function EpicRun({ token, application, epic }: { token: string; applicati
   const [base, setBase] = useState("master");
   const [exclude, setExclude] = useState("");
   const [deploy, setDeploy] = useState(false);
+  const [prInto, setPrInto] = useState<"base" | "previous">("base");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,7 +56,7 @@ export function EpicRun({ token, application, epic }: { token: string; applicati
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">🚚 Epic run</h3>
-          <p className="text-xs text-muted">Builds the stories one after another, each starting from the branch of the story before it, with one pull request each into the branch you start from. Merge them in this order.</p>
+          <p className="text-xs text-muted">Builds the stories one after another, each starting from the branch of the story before it, with one pull request each. Merge them in this order.</p>
         </div>
         {run && run.state !== "finished" ? (
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act(() => setEpicRunState(token, epic, run.state === "active" ? "pause" : "resume"))}>
@@ -65,8 +66,14 @@ export function EpicRun({ token, application, epic }: { token: string; applicati
       </div>
 
       {!run || run.state === "finished" ? (
-        <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void act(() => startEpicRun(token, application, epic, base, exclude, deploy)); }}>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void act(() => startEpicRun(token, application, epic, base, exclude, deploy, prInto)); }}>
           <label className="flex items-center gap-1.5 text-xs text-muted">Start from <input className="input w-40 font-mono" value={base} onChange={(event) => setBase(event.target.value)} aria-label="Base branch" /></label>
+          <label className="flex items-center gap-1.5 text-xs text-muted" title="The previous story's branch: each pull request shows only its own story's changes, and moves to the start branch once the one before it is merged.">Pull requests into
+            <select className="input" value={prInto} onChange={(event) => setPrInto(event.target.value === "previous" ? "previous" : "base")} aria-label="Pull requests into">
+              <option value="base">the start branch</option>
+              <option value="previous">the previous story's branch</option>
+            </select>
+          </label>
           <label className="flex items-center gap-1.5 text-xs text-muted">Leave out <input className="input w-56 font-mono" value={exclude} onChange={(event) => setExclude(event.target.value)} placeholder="KEY-1, KEY-2" aria-label="Stories to leave out" /></label>
           <label className="flex items-center gap-1.5 text-xs text-muted" title="Off: each story is labelled no-deploy, and you deploy the finished branch yourself at the end."><input type="checkbox" checked={deploy} onChange={(event) => setDeploy(event.target.checked)} /> Deploy each story</label>
           <button type="submit" className="btn btn-primary" disabled={busy || !base.trim()}>{busy ? <Spinner /> : run ? "Start again" : "Start epic run"}</button>
@@ -74,7 +81,7 @@ export function EpicRun({ token, application, epic }: { token: string; applicati
       ) : null}
 
       {error ? <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-sm text-red-300">{error}</p> : null}
-      {run?.message ? <p role="status" className="text-sm"><span className="text-muted">{run.state === "paused" ? "Paused · " : run.state === "finished" ? "Finished · " : ""}{run.deploy ? "Deploys each story · " : "No deploys · "}</span>{run.message}</p> : null}
+      {run?.message ? <p role="status" className="text-sm"><span className="text-muted">{run.state === "paused" ? "Paused · " : run.state === "finished" ? "Finished · " : ""}{run.deploy ? "Deploys each story · " : "No deploys · "}{run.prInto === "previous" ? "Pull requests into the previous story's branch · " : ""}</span>{run.message}</p> : null}
 
       {view?.chain.length ? (
         <ol className="space-y-1 text-sm">
