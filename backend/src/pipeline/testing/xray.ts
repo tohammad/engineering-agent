@@ -1,4 +1,5 @@
 import { CaseResult, TestCase, TestManagementSettings, TestPlan } from "../../types.js";
+import { aiCredit } from "../../platform/config/credit.js";
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -100,5 +101,5 @@ export function createXray(settings: TestManagementSettings, env: NodeJS.Process
 }
 
 function describe(item: TestCase) {
-  return [`Criterion ${item.criterion} · ${item.kind} · ${item.priority} priority · ${item.automation}`, item.preconditions.length ? `Preconditions: ${item.preconditions.join("; ")}` : "", item.scenario ? `Data scenario: ${item.scenario}` : "", item.data.summary ? `Data: ${item.data.summary}` : "", "Designed by the engineering agent."].filter(Boolean).join("\n");
+  return [`Criterion ${item.criterion} · ${item.kind} · ${item.priority} priority · ${item.automation}`, item.preconditions.length ? `Preconditions: ${item.preconditions.join("; ")}` : "", item.scenario ? `Data scenario: ${item.scenario}` : "", item.data.summary ? `Data: ${item.data.summary}` : "", aiCredit.on() ? "Designed by the engineering agent." : ""].filter(Boolean).join("\n");
 }

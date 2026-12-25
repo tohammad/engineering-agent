@@ -13,6 +13,7 @@ import { AgentPaths, backendRoot as defaultBackendRoot } from "./paths.js";
 import { Application, ScmProviderId } from "../../types.js";
 import { loadApplications } from "./application.js";
 import { cleanChoices, stageRouting, type StageChoice } from "../engines/routing.js";
+import { aiCredit } from "./credit.js";
 import { readYaml, slugify } from "./util.js";
 import { RawWorkflow, normalizeWorkflowConfig } from "./workflow.js";
 
@@ -66,6 +67,8 @@ export interface AgentConfig {
   work: { maxConcurrent: number };
   /** The model and effort of each stage that starts a Claude session. A stage left out uses CLAUDE_MODEL and CLAUDE_EFFORT. */
   claude: { stages: Record<string, { model?: string; effort?: string }> };
+  /** agent.yaml credit_ai: false keeps every mention of AI out of commits, pull requests and tracker text. */
+  creditAi: boolean;
   /** What is masked before text reaches the agent. See platform/privacy. */
   privacy: { settings: Pick<PrivacySettings, "mode" | "categories" | "allowEmailDomains">; binaryAttachments: "warn" | "skip"; /** Say it on the story in the tracker when a run ends. */ reportInTracker: boolean };
   /** Stories the agent picks up from the tracker by itself. */
@@ -176,6 +179,7 @@ export function loadConfig(options: LoadOptions = {}): AgentConfig {
     history: normalizeHistory(raw.history),
     work: { maxConcurrent: concurrency(raw.work?.max_concurrent) },
     claude: { stages: cleanChoices(raw.claude?.stages) },
+    creditAi: raw.credit_ai !== false,
     privacy: normalizePrivacy(raw.privacy),
     intake: normalizeIntake(raw.intake),
     applications: loadApplications(configDir, env),
@@ -192,6 +196,7 @@ export function loadConfig(options: LoadOptions = {}): AgentConfig {
   };
   // The stages' models are read where a session starts, which may be the CLI or the server, so they are set up wherever the configuration is loaded.
   stageRouting.configure({ defaults: loaded.claude.stages as Record<string, StageChoice>, stateDir: loaded.paths.stateDir });
+  aiCredit.configure(loaded.creditAi);
   return loaded;
 }
 
@@ -234,6 +239,7 @@ interface RawAgent {
   history?: { driver?: string; url?: string; database?: string };
   work?: { max_concurrent?: number | string };
   claude?: { stages?: Record<string, { model?: string; effort?: string }> };
+  credit_ai?: boolean;
   privacy?: { mode?: string; categories?: string[]; allow_email_domains?: string[]; binary_attachments?: string; report_in_tracker?: boolean };
   intake?: RawIntake;
 }

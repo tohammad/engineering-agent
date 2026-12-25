@@ -5,6 +5,7 @@ import type { PlanWindow } from "../../platform/usage/types.js";
 import { claudeOAuthTokenEnv, type AccountCredential } from "../../platform/config/accounts.js";
 import { withoutServiceSecrets } from "../../platform/config/env.js";
 import { stageRouting } from "../../platform/engines/routing.js";
+import { aiCredit } from "../../platform/config/credit.js";
 import { phaseIsReadOnly } from "../../platform/run/phases.js";
 import { runEvents } from "../../platform/run/events.js";
 import { currentRunStop, RunCancelled, writeRunOutput } from "../../platform/run/output.js";
@@ -59,6 +60,8 @@ export function claudeOptions(phase: Phase, credential: AccountCredential, cwd: 
     disallowedTools: phaseIsReadOnly(phase) ? writeTools : [],
     systemPrompt: { type: "preset", preset: "claude_code" },
     settingSources: ["project"],
+    // agent.yaml credit_ai: false. Claude Code adds a co-author line to commits and a "generated with" line to pull requests unless told not to.
+    ...(aiCredit.on() ? {} : { settings: { attribution: { commit: "", pr: "", sessionUrl: false } } }),
     // Skills: the ones in a repository's .claude/skills (through the project settings above) and the application's own
     // plugin (its language and framework skills). CLAUDE_SKILLS=off turns them all off.
     ...(skillsEnabled(env) ? { skills: "all" as const } : {}),
