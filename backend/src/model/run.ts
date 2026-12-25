@@ -134,6 +134,8 @@ export interface ReviewState {
   level: ReviewLevel;
   passed: boolean;
   rounds: ReviewRound[];
+  /** The implementing agent fixed the last round's blocking findings and the run went on without another review (delivery.review.fix_after_last_round). */
+  fixedAfterLastRound?: boolean;
 }
 
 export interface StageSubtasks {

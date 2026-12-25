@@ -1,7 +1,7 @@
 import { BuildFailureCategory, DeliverySettings, DeployEnvironment, DeployTests, DeployJob, JenkinsSettings, MergeStrategy, ReviewLevel, SelfHealPolicy, VerifyCheck } from "../../types.js";
 
 export interface RawDelivery {
-  review?: { default_level?: string; max_rounds?: number | string; second_opinion_account?: string };
+  review?: { default_level?: string; max_rounds?: number | string; second_opinion_account?: string; fix_after_last_round?: boolean | string };
   merge?: { strategy?: string; close_source_branch?: boolean; wait_for_checks_minutes?: number | string };
   adhoc?: { push_branches?: string[]; deploy_environment?: string; commit_prefix?: string };
   deploy?: {
@@ -76,6 +76,7 @@ export function normalizeDelivery(raw: RawDelivery | undefined, appId: string, r
       defaultLevel: parseReviewLevel(raw?.review?.default_level, "standard"),
       maxRounds: positive(raw?.review?.max_rounds, 2, "delivery.review.max_rounds"),
       secondOpinionAccount: raw?.review?.second_opinion_account?.trim() || undefined,
+      fixAfterLastRound: raw?.review?.fix_after_last_round === true || String(raw?.review?.fix_after_last_round ?? "").trim().toLowerCase() === "true",
     },
     merge: {
       strategy: parseMergeStrategy(raw?.merge?.strategy) ?? "merge",

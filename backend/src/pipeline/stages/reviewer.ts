@@ -23,6 +23,7 @@ export async function reviewStage(run: RunContext) {
   state.review = await reviewPullRequests({
     level,
     maxRounds: app.delivery.review.maxRounds,
+    fixAfterLastRound: app.delivery.review.fixAfterLastRound,
     reviewers,
     prompt: {
       // The diff is taken against where the story started, so a stacked story is reviewed on its own change.

@@ -179,7 +179,7 @@ test("two reviewers' findings are listed once, with the higher severity", () => 
   assert.equal(merged[0].reviewer, "claude + cursor");
 });
 
-function reviewRun(replies: string[], fixes: string[], maxRounds = 2, level: "mild" | "standard" | "strict" = "standard") {
+function reviewRun(replies: string[], fixes: string[], maxRounds = 2, level: "mild" | "standard" | "strict" = "standard", fixAfterLastRound = false) {
   const posted: string[] = [];
   const saved: unknown[] = [];
   return {
@@ -188,6 +188,7 @@ function reviewRun(replies: string[], fixes: string[], maxRounds = 2, level: "mi
     run: reviewPullRequests({
       level,
       maxRounds,
+      fixAfterLastRound,
       reviewers: [{ name: "claude", run: async () => replies.shift() ?? verdict([]) }],
       prompt: { app: { name: "Acme", id: "acme", repositories: [] }, stories: [{ key: "K-1", summary: "s", description: "d" }], branch: "K-1", base: "master", repositories: ["api"], workspaceRoot: "/w", localWorkspace: true },
       fix: async (prompt) => {
@@ -201,6 +202,17 @@ function reviewRun(replies: string[], fixes: string[], maxRounds = 2, level: "mi
     }),
   };
 }
+
+test("with fix_after_last_round, the last round's findings are fixed and the run goes on", async () => {
+  const fixes: string[] = [];
+  const { run } = reviewRun([verdict([finding("blocker", "First")]), verdict([finding("blocker", "Second")])], fixes, 2, "standard", true);
+  const state = await run;
+  assert.equal(state.passed, false);
+  assert.equal(state.fixedAfterLastRound, true);
+  assert.equal(state.rounds.length, 2);
+  assert.equal(fixes.length, 2);
+  assert.match(fixes[1], /Second/);
+});
 
 test("a blocking finding is fixed by the author and reviewed again", async () => {
   const fixes: string[] = [];

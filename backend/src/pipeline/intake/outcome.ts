@@ -36,7 +36,7 @@ export function summaryLines(state: RunState): string[] {
   if (pullRequests.length) lines.push(`Pull requests: ${pullRequests.join(", ")}`);
   if (state.review) {
     const last = state.review.rounds.at(-1);
-    lines.push(`Review (${state.review.level}): ${state.review.passed ? "passed" : "blocked"} after ${state.review.rounds.length} round${state.review.rounds.length === 1 ? "" : "s"}${last?.summary ? `. ${last.summary.split("\n")[0]}` : ""}`);
+    lines.push(`Review (${state.review.level}): ${state.review.passed ? "passed" : state.review.fixedAfterLastRound ? "findings of the last round fixed, not reviewed again," : "blocked"} after ${state.review.rounds.length} round${state.review.rounds.length === 1 ? "" : "s"}${last?.summary ? `. ${last.summary.split("\n")[0]}` : ""}`);
   }
   if (state.merges?.length) lines.push(`Merged: ${state.merges.map((merge) => merge.url).join(", ")}`);
   for (const deployment of state.deployments ?? []) {

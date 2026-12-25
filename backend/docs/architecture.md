@@ -181,7 +181,7 @@ pull request -> review -> [deploy first] -> merge -> [deploy] -> closeout
 | `--deploy-ref=` | `branch` (default), `base` | Deploy the feature branch, or the base branch that holds the merged change. |
 | `--only=deploy --deploy=<env>` | | Deploys a branch that is already pushed. Changes no code. Runs as its own run, `KEY.deploy-<env>`, and starts a new build every time. |
 
-When a review blocks, the findings go to the implementing agent's own session, which fixes them, runs the unit tests, commits, and pushes. The review then runs again, up to `delivery.review.max_rounds` rounds. Each round is posted as a comment on the pull request. If something still blocks, the run stops with the findings; fix them and resume, or choose a milder level.
+When a review blocks, the findings go to the implementing agent's own session, which fixes them, runs the unit tests, commits, and pushes. The review then runs again, up to `delivery.review.max_rounds` rounds. Each round is posted as a comment on the pull request. If something still blocks, the run stops with the findings; fix them and resume, or choose a milder level. With `delivery.review.fix_after_last_round: true`, the agent fixes the last round's findings too and the run goes on without another review; merge and deploy still refuse a review that has not passed.
 
 An environment with `require_approval: true` always stops at a deploy gate, even for a run that asked for full automation. Use it for UAT and production.
 

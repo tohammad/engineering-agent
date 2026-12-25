@@ -71,7 +71,7 @@ export interface JenkinsSettings {
 }
 
 export interface DeliverySettings {
-  review: { defaultLevel: ReviewLevel; maxRounds: number; secondOpinionAccount?: string };
+  review: { defaultLevel: ReviewLevel; maxRounds: number; secondOpinionAccount?: string; /** After the last round, have the findings fixed and go on instead of stopping the run. */ fixAfterLastRound?: boolean };
   merge: { strategy: MergeStrategy; closeSourceBranch: boolean; waitForChecksMinutes: number };
   deploy: { jenkins?: JenkinsSettings; environments: DeployEnvironment[] };
   /** Ad hoc requests: the branches a change may be pushed to directly, after a person approves it. Empty: none, so nothing is pushed. A * stands for any characters. */
