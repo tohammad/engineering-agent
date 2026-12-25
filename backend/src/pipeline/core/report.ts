@@ -61,11 +61,17 @@ export function splitWorkspaceDocuments(text: string) {
     const index = body.indexOf(marker);
     if (index < 0) continue;
     return {
-      analysis: body.slice(0, index).trim(),
+      analysis: fromFirstHeading(body.slice(0, index)),
       subtasks: body.slice(index + marker.length).trim(),
     };
   }
-  return { analysis: body, subtasks: "" };
+  return { analysis: fromFirstHeading(body), subtasks: "" };
+}
+
+/** Drops what the agent says before the document starts, such as "Writing the analysis now." */
+function fromFirstHeading(text: string) {
+  const start = text.search(/^#{1,2}\s/m);
+  return (start > 0 ? text.slice(start) : text).trim();
 }
 
 export function subtasksByStory(markdown: string, storyKeys: string[]) {

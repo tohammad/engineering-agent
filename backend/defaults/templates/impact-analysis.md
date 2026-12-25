@@ -1,65 +1,34 @@
 # Impact Analysis - <STORY_KEY>
 
-**Issue:** <ISSUE_URL>
-**Story:** <one-line story summary>
-**Primary repo:** <repository>
-**Depends on:** <tickets, APIs, or "none">
+**Jira:** <the story's link, as the prompt gives it>
+**Story:** <one line>
+**Repositories:** <the repositories that change>
 
-A one-line summary is not this document. Fill every section from the code you read. Name functions, files, routes, data stores, and events or messages with their payload fields. The subtask document after `--- SUBTASKS ---` must give each subtask a Description, a Files list, and Acceptance Criteria. Developer Testing is the last subtask and includes numbered steps.
+Write it as the developer would, in plain words a reviewer understands at once. Keep it short and only about what this story changes. Name the files, functions, routes, data and messages you read in the code.
 
-## 1. OBJECTIVE AND SCOPE
+## 1. SUMMARY
 
-State the outcome, the cost or compatibility constraints, then:
+What changes and why, in two to four sentences.
 
-**In scope**
+**In scope:** <what this story does>
+**Out of scope:** <what it does not do>
 
-* <repository> — <behavior>
+## 2. IMPACTED AREA
 
-**Out of scope**
+### <repository>
 
-* <explicit non-goals>
+* `<path>` — <what changes>
 
-## 2. PROBLEM STATEMENT
+**Not changed:** <repositories or areas you read and left alone, with the reason>
 
-Describe the current failure in the existing code path. Name the endpoint, screen, data store, or message. Do not invent a new architecture.
+## 3. APPROACH
 
-## 3. IMPACTED AREA
+Numbered steps, in the order the work is done. Name shared libraries that must be rebuilt first, and a migration only when the schema changes.
 
-One subsection per affected repository. Use a table of area, files, and change.
+## 4. RISKS
 
-### **<repository>** (primary)
+Only the real ones: compatibility, paid or external calls, security, existing data. Write "None" when there are none.
 
-| Area | Files | Change |
-|------|--------|--------|
-| | | |
+## 5. ACCEPTANCE CRITERIA
 
-### **Not changed**
-
-| Area | Reason |
-|------|--------|
-| | |
-
-## 4. CURRENT VS TARGET FLOW
-
-Number the current steps, then the target steps. Call out cache, auth, and transaction boundaries.
-
-## 5. RECOMMENDED SOLUTION
-
-The smallest change that satisfies the acceptance criteria inside the existing frameworks and patterns of each repository.
-
-## 6. IMPLEMENTATION APPROACH
-
-Ordered steps. Name repositories in the order they must change. Include data migration scripts only when the story requires them. Name shared libraries that must be rebuilt first.
-
-## 7. RISK AND CONSIDERATIONS
-
-* Backward compatibility
-* Paid or external API calls
-* Security and authorization
-* Data already in production
-
-## 8. ACCEPTANCE CRITERIA VERIFICATION
-
-| Criterion | How it is satisfied |
-|-----------|---------------------|
-| | |
+* **AC1:** <criterion> — <how it is met>
