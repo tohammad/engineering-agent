@@ -249,11 +249,11 @@ function phaseInstructions(phase: Phase, app: Application, workflow: Workflow, c
   switch (phase) {
     case "impact_analysis":
       return `Perform impact analysis only. Do not change product code.
-Follow the impact analysis template exactly. A one-line or placeholder analysis is not acceptable.
-The reply is incomplete unless every section names the existing functions, files, routes, and event payload fields you read in the code.
-Name only repositories from the ${app.name} registry.
-Cover ${keys}.
-For every affected repository, name the files that change and what changes in each file. Also name repositories you read and left unchanged, with the reason.
+Follow the impact analysis template. Write it as the developer would, in plain words a reviewer understands at once: short, and only about what the story changes.
+Name the files, functions, routes and data you read in the code. Name only repositories from the ${app.name} registry.
+Cover ${keys}. The ${links.label} link for each story:
+${stories.map((story) => `- ${story.key}: ${links.browseUrl(story.key)}`).join("\n")}
+Start the reply with the analysis heading. Do not add remarks about how you wrote it.
 Return the full analysis in the reply. The orchestrator saves it as ${analysisFile} and copies that text onto the ${titles.impact} ${links.label} subtask.
 After the analysis, output a line containing only ${subtasksMarker}.
 Then write the full markdown for ${subtaskDocument}, one document per story, each starting with "# <story key> – Story & Sub Tasks".

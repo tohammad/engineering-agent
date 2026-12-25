@@ -2,16 +2,7 @@ import { SubtaskTitles } from "../../types.js";
 import { defaultSubtaskTitles } from "../../platform/run/phases.js";
 import { splitWorkspaceDocuments, subtasksMarker } from "./report.js";
 
-export const defaultAnalysisSections = [
-  "OBJECTIVE AND SCOPE",
-  "PROBLEM STATEMENT",
-  "IMPACTED AREA",
-  "CURRENT VS TARGET FLOW",
-  "RECOMMENDED SOLUTION",
-  "IMPLEMENTATION APPROACH",
-  "RISK AND CONSIDERATIONS",
-  "ACCEPTANCE CRITERIA VERIFICATION",
-];
+export const defaultAnalysisSections = ["SUMMARY", "IMPACTED AREA", "APPROACH", "RISKS", "ACCEPTANCE CRITERIA"];
 
 /** The numbered "## 1. TITLE" headings of an impact analysis template. A template with none falls back to the defaults. */
 export function analysisSections(template: string) {
@@ -22,7 +13,8 @@ export function analysisSections(template: string) {
 export function impactDocumentsAreDetailed(reply: string, sections: string[] = defaultAnalysisSections) {
   const documents = splitWorkspaceDocuments(reply);
   const analysis = documents.analysis.toUpperCase();
-  if (documents.analysis.trim().length < 1500) return false;
+  // Only catches a placeholder; a short analysis in plain words is what we want.
+  if (documents.analysis.trim().length < 500) return false;
   if (sections.some((section) => !analysis.includes(section.toUpperCase()))) return false;
   if (!/^## Subtask \d+:/m.test(documents.subtasks)) return false;
   if (!/### Description/.test(documents.subtasks)) return false;
@@ -50,10 +42,9 @@ Do not use the titles ${titles.impact}, ${titles.development}, ${titles.testing}
 
 export function detailRewritePrompt(storyKeys: string[], sections: string[] = defaultAnalysisSections, titles: SubtaskTitles = defaultSubtaskTitles) {
   const keys = storyKeys.join(", ");
-  return `The impact analysis reply for ${keys} is not detailed enough to save.
-Rewrite the full analysis in this reply. A one-line summary is not acceptable.
-Fill every section: ${sections.map(titleCase).join(", ")}.
-Name the existing functions, files, routes, and event payload fields you read in the code.
+  return `The impact analysis reply for ${keys} is missing sections.
+Rewrite the full analysis in this reply, short and in plain words, with every section: ${sections.map(titleCase).join(", ")}.
+Name the files, functions and routes you read in the code.
 Then output a line containing only ${subtasksMarker}.
 Then write one subtask document per story, starting with "# <story key> – Story & Sub Tasks".
 ${subtaskShape(titles)}`;
