@@ -84,3 +84,17 @@ test("credit_ai: false tells Claude Code to leave its co-author and generated-wi
     aiCredit.configure(true);
   }
 });
+
+test("credit_ai: false keeps the reviewers' names out of the review posted on the pull request", async () => {
+  const { reviewMarkdown } = await import("../src/pipeline/delivery/review.js");
+  const round = { round: 1, level: "standard" as const, reviewers: ["claude"], summary: "One gap.", blocking: 1, passed: false, at: "", findings: [{ severity: "major", title: "Missing check", repository: "shop-api", file: "orders.js", line: 4, reviewer: "claude" }] } as any;
+  assert.match(reviewMarkdown(round), /Automated review, round 1 \(standard, claude\)/);
+  aiCredit.configure(false);
+  try {
+    const text = reviewMarkdown(round);
+    assert.match(text, /^\*\*Review, round 1: 1 blocking finding\*\*/);
+    assert.doesNotMatch(text, /claude|Automated/i);
+  } finally {
+    aiCredit.configure(true);
+  }
+});

@@ -1,4 +1,5 @@
 import { writingStyle } from "../../platform/writing/style.js";
+import { aiCredit } from "../../platform/config/credit.js";
 import { loadDesignSystem } from "../design/index.js";
 import path from "node:path";
 import { criteriaOf, criteriaPrompt, resolveCriterionId } from "../evidence/criteria.js";
@@ -207,12 +208,15 @@ Reply with one line per finding saying what you did.\n\n${writingStyle("develope
 }
 
 export function reviewMarkdown(round: ReviewRound) {
-  const lines = [`**Automated review, round ${round.round} (${round.level}, ${round.reviewers.join(" + ")}): ${round.passed ? "passed" : `${round.blocking} blocking finding${round.blocking === 1 ? "" : "s"}`}**`, "", round.summary];
+  const outcome = round.passed ? "passed" : `${round.blocking} blocking finding${round.blocking === 1 ? "" : "s"}`;
+  // agent.yaml credit_ai: false. The comment is posted on the pull request, so it does not name the reviewers or call itself automated.
+  const credit = aiCredit.on();
+  const lines = [credit ? `**Automated review, round ${round.round} (${round.level}, ${round.reviewers.join(" + ")}): ${outcome}**` : `**Review, round ${round.round}: ${outcome}**`, "", round.summary];
   for (const finding of round.findings) {
     const where = [finding.repository, finding.file].filter(Boolean).join("/");
     lines.push(
       "",
-      `- **${finding.severity}** ${finding.title}${where ? ` (${where}${finding.line ? `:${finding.line}` : ""})` : ""}${finding.reviewer ? ` — ${finding.reviewer}` : ""}`,
+      `- **${finding.severity}** ${finding.title}${where ? ` (${where}${finding.line ? `:${finding.line}` : ""})` : ""}${credit && finding.reviewer ? ` — ${finding.reviewer}` : ""}`,
       ...(finding.detail ? [`  ${finding.detail}`] : []),
       ...(finding.suggestion ? [`  Suggested: ${finding.suggestion}`] : [])
     );
@@ -231,6 +235,8 @@ export interface ReviewRun {
   level: Exclude<ReviewLevel, "off">;
   /** Reviews allowed in this attempt. Every review after the first follows a fix. */
   maxRounds: number;
+  /** After the last round, have the implementing agent fix what still blocks, then go on without another review instead of stopping the run. */
+  fixAfterLastRound?: boolean;
   reviewers: Reviewer[];
   /** Has the implementing agent fix the findings, commit, and push. */
   fix: (prompt: string) => Promise<void>;
@@ -285,7 +291,14 @@ export async function reviewPullRequests(run: ReviewRun): Promise<ReviewState> {
     await run.comment(reviewMarkdown(last)).catch((error) => log(`Could not post the review: ${error instanceof Error ? error.message : String(error)}`));
     log(last.passed ? `Review passed${findings.length ? ` with ${findings.length} non-blocking finding${findings.length === 1 ? "" : "s"}` : ""}.` : `Review found ${blocking.length} blocking finding${blocking.length === 1 ? "" : "s"}.`);
     if (last.passed) return state;
-    if (attempt === run.maxRounds) break;
+    if (attempt === run.maxRounds) {
+      if (!run.fixAfterLastRound) break;
+      log("Last review round: sending the findings to the implementing agent, then going on without another review.");
+      await run.fix(fixPrompt(level, run.prompt.branch, blocking));
+      state.fixedAfterLastRound = true;
+      run.save(state);
+      return state;
+    }
     log("Sending the findings to the implementing agent.");
     await run.fix(fixPrompt(level, run.prompt.branch, blocking));
     previous = blocking;
