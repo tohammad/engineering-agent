@@ -38,6 +38,11 @@ outputs:
 state:
   dir: .agent-runs
 
+# Whether the work says AI made it. true (the default): Claude Code adds its co-author line to commits and a "generated with"
+# line to pull requests, and test cases and pull request reports name the agent. false: none of that, so the work reads as
+# the person's own. Also tell the agent in each application's instructions.md, which covers Cursor too.
+credit_ai: true
+
 # Run history in a database, in addition to the files under state.dir.
 # driver: off | postgres | mongodb. Off keeps the files and does not connect.
 history:

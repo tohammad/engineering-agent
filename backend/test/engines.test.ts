@@ -4,6 +4,7 @@ import { claudeEnv, claudeOptions, snapshotFromResult } from "../src/connectors/
 import { connectionStalled, describeFetchFailure, runFailure } from "../src/connectors/engines/cursor-cloud.js";
 import { localRunMessage } from "../src/connectors/engines/cursor-local.js";
 import { agentRunners } from "../src/connectors/engines/index.js";
+import { aiCredit } from "../src/platform/config/credit.js";
 
 test("a failed Cursor connection reports the socket cause", () => {
   const cause = Object.assign(new Error("connect ECONNREFUSED ::1:443"), { code: "ECONNREFUSED" });
@@ -70,4 +71,16 @@ test("the Claude agent cannot see the orchestrator's service tokens, and may rea
   assert.equal(claudeOptions("development", credential, "/work", session).additionalDirectories, undefined);
   assert.deepEqual(claudeOptions("development", credential, "/work", session, ["/attachments"]).additionalDirectories, ["/attachments"]);
   assert.equal(claudeOptions("development", credential, "/work", session).cwd, "/work");
+});
+
+test("credit_ai: false tells Claude Code to leave its co-author and generated-with lines out", () => {
+  const credential = { variable: "ANTHROPIC_API_KEY", value: "sk", label: "API key" };
+  const session = { id: "s", resume: false };
+  assert.equal(claudeOptions("development", credential, "/work", session).settings, undefined);
+  aiCredit.configure(false);
+  try {
+    assert.deepEqual(claudeOptions("development", credential, "/work", session).settings, { attribution: { commit: "", pr: "", sessionUrl: false } });
+  } finally {
+    aiCredit.configure(true);
+  }
 });
