@@ -2,6 +2,7 @@ import type { ApplicationIntake } from "../pipeline/intake/settings.js";
 import type { IsolationSettings } from "../platform/workspace/settings.js";
 import { DeliverySettings } from "./delivery.js";
 import { ApplicationLogs } from "./logs.js";
+import { ApplicationAws } from "./aws.js";
 import { ApplicationServices } from "./services.js";
 import { ApplicationCommands } from "./commands.js";
 import { ApplicationTimesheet } from "./timesheet.js";
@@ -92,6 +93,8 @@ export interface Application {
   toolDefaults?: { tracker?: string; scm?: string; database?: string };
   /** CloudWatch (or, later, Datadog) log search for this application. Absent when logs.yaml is missing. */
   logs?: ApplicationLogs;
+  /** Read-only AWS inspection (Cognito, CloudTrail). Absent when aws.yaml is missing. */
+  aws?: ApplicationAws;
   /** Local services (processes, containers) that can be started and stopped. Absent when services.yaml is missing. */
   services?: ApplicationServices;
   /** Commands people can run from the console, in the application's repositories, against its environments. */

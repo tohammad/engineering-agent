@@ -15,6 +15,7 @@
     "whatsapp": "tsx src/interfaces/cli/whatsapp.ts",
     "teams-app": "tsx src/interfaces/cli/teams-app.ts",
     "jenkins": "tsx src/interfaces/cli/jenkins.ts",
+    "aws": "tsx src/interfaces/cli/aws.ts",
     "services": "tsx src/interfaces/cli/services.ts",
     "isolation": "tsx src/interfaces/cli/isolation.ts",
     "pr-review": "tsx src/interfaces/cli/pr-review.ts",
@@ -35,8 +36,10 @@
     "yaml": "^2.8.1"
   },
   "optionalDependencies": {
+    "@aws-sdk/client-cloudtrail": "^3.967.0",
     "@aws-sdk/client-cloudwatch-logs": "^3.1153.0",
     "@aws-sdk/client-codecommit": "^3.1149.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.967.0",
     "mongodb": "^6.21.0",
     "pg": "^8.23.1"
   },

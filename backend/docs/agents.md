@@ -19,7 +19,7 @@ Generated from `backend/src/features/about/catalog.ts` and the package.json file
 | Interfaces | `interfaces/` | How people and other systems reach the agent: the console server and its API, the command line, WhatsApp, Teams. |
 | Features | `features/` | Whole capabilities with their own screen or label: epics, ad hoc, data guide, UI audit, roadmap, PR review. |
 | Pipeline | `pipeline/` | A story's run: intake from Jira, the stages, grooming, testing, delivery, evidence. |
-| Connectors | `connectors/` | The outside: the AI engines, Jira, source control, Jenkins, logs. |
+| Connectors | `connectors/` | The outside: the AI engines, Jira, source control, Jenkins, logs, read-only AWS. |
 | Platform | `platform/` | What everything shares: configuration, policy, security and masking, the work queue, workspaces, history, usage, notifications. |
 
 ## A story's run, stage by stage
@@ -47,7 +47,7 @@ Finds the root cause of a bug without changing anything, and says how sure it is
 - **How:** an AI session
 - **Access:** Read-only: it is given no editing tools.
 - **Starts:** A bug run in investigate mode, or a story with the investigate-bug label.
-- **Reads:** The bug, the code, and logs when the application has a log source.
+- **Reads:** The bug, the code, logs when the application has a log source, and live AWS settings when the bug talks about them and the application has aws.yaml.
 - **Produces:** A root cause report with a confidence level, and a comment on the bug.
 - **Guardrails:** Read-only. No target branch is needed: it opens no pull request.
 - **Code:** `pipeline/stages/investigator.ts`
@@ -59,7 +59,7 @@ Reads the story and the code and writes the impact analysis, with one sub-task f
 - **How:** an AI session
 - **Access:** Read-only: it is given no editing tools.
 - **Starts:** The first stage of a story's run.
-- **Reads:** The story, the repositories' code, the application's instructions.
+- **Reads:** The story, the repositories' code, the application's instructions, and live AWS settings (read-only, masked) when the story talks about them.
 - **Produces:** The impact analysis file and the sub-tasks in the tracker.
 - **Guardrails:** Read-only. A thin analysis is sent back once for a full rewrite against the template.
 - **Code:** `pipeline/stages/planner.ts`
@@ -340,6 +340,7 @@ Code: `connectors/engines/recording.ts`, `platform/usage/store.ts`
 | Bitbucket, GitHub, GitLab, CodeCommit | Branches, pull requests, merges, review comments. | REST APIs through own clients; CodeCommit uses the AWS SDK, loaded only when that provider is chosen. |
 | Jenkins | Builds and deploys a branch to an environment, and waits for the result. | Jenkins' HTTP API with the credentials in the environment. |
 | Datadog and CloudWatch Logs | Evidence for bug investigation. | Datadog over its REST API; CloudWatch through the AWS SDK, loaded on demand. |
+| AWS (read-only inspector) | Live Cognito user pool and app client settings, and CloudTrail events, as evidence for stories and bugs that talk about them. | The orchestrator calls an allowlist of Describe, List and Lookup operations through the AWS SDK, loaded on demand, with each environment's own read-only key. The agent gets a masked summary and never holds the keys. |
 | WhatsApp and Microsoft Teams | Alerts, a morning summary, and commands from an allowed person. | Meta's Graph API for WhatsApp (voice notes can be transcribed with OpenAI, only when configured) and the Bot Framework for Teams, with the token verified by this code. |
 | Single sign-on | Who may open the console. | SAML, through @node-saml/node-saml; otherwise an access token. |
 | History, usage and settings stores | Where run history, usage and people's settings are kept. | Files by default; MongoDB or PostgreSQL when configured, with the driver loaded on demand. |
@@ -355,8 +356,10 @@ Code: `connectors/engines/recording.ts`, `platform/usage/store.ts`
 | `kafkajs` | backend | runtime | ^2.2.4 | Kafka client for the console's Kafka page: topics, consumer groups, reading and sending messages. |
 | `ws` | backend | runtime | ^8.23.0 | WebSocket client the Flow traces probes use to talk to a Node service's debugger. |
 | `yaml` | backend | runtime | ^2.8.1 | Reads the YAML configuration files (agent.yaml, an application's application.yaml, policy.yaml, testing.yaml). |
+| `@aws-sdk/client-cloudtrail` | backend | on demand | on demand | Looks up CloudTrail events for the read-only AWS inspector. |
 | `@aws-sdk/client-cloudwatch-logs` | backend | on demand | on demand | CloudWatch Logs as a log source for bug investigation. |
 | `@aws-sdk/client-codecommit` | backend | on demand | on demand | AWS CodeCommit as the source control provider. |
+| `@aws-sdk/client-cognito-identity-provider` | backend | on demand | on demand | Reads Cognito user pools and app clients for the read-only AWS inspector. |
 | `mongodb` | backend | on demand | on demand | MongoDB for history, usage and settings, and for the Data guide's read-only queries. Installed only where used. |
 | `pg` | backend | on demand | on demand | PostgreSQL for history, usage and settings. Installed only where used. |
 | `@types/node` | backend | build | ^22.15.21 | Type definitions for Node.js. |

@@ -34,7 +34,7 @@ export const agents: AboutAgent[] = [
     id: "investigator", name: "Investigator", group: "pipeline", phase: "bug_investigation", how: "agent",
     purpose: "Finds the root cause of a bug without changing anything, and says how sure it is.",
     trigger: "A bug run in investigate mode, or a story with the investigate-bug label.",
-    reads: "The bug, the code, and logs when the application has a log source.", produces: "A root cause report with a confidence level, and a comment on the bug.",
+    reads: "The bug, the code, logs when the application has a log source, and live AWS settings when the bug talks about them and the application has aws.yaml.", produces: "A root cause report with a confidence level, and a comment on the bug.",
     guardrails: ["Read-only.", "No target branch is needed: it opens no pull request."],
     where: ["pipeline/stages/investigator.ts"],
   },
@@ -42,7 +42,7 @@ export const agents: AboutAgent[] = [
     id: "planner", name: "Planner", group: "pipeline", phase: "impact_analysis", how: "agent",
     purpose: "Reads the story and the code and writes the impact analysis, with one sub-task for each change a repository needs.",
     trigger: "The first stage of a story's run.",
-    reads: "The story, the repositories' code, the application's instructions.", produces: "The impact analysis file and the sub-tasks in the tracker.",
+    reads: "The story, the repositories' code, the application's instructions, and live AWS settings (read-only, masked) when the story talks about them.", produces: "The impact analysis file and the sub-tasks in the tracker.",
     guardrails: ["Read-only.", "A thin analysis is sent back once for a full rewrite against the template."],
     where: ["pipeline/stages/planner.ts"],
   },
@@ -249,6 +249,7 @@ export const integrations: AboutIntegration[] = [
   { id: "scm", name: "Bitbucket, GitHub, GitLab, CodeCommit", purpose: "Branches, pull requests, merges, review comments.", how: "REST APIs through own clients; CodeCommit uses the AWS SDK, loaded only when that provider is chosen.", where: ["connectors/scm/index.ts", "connectors/scm/bitbucket.ts"] },
   { id: "jenkins", name: "Jenkins", purpose: "Builds and deploys a branch to an environment, and waits for the result.", how: "Jenkins' HTTP API with the credentials in the environment.", where: ["connectors/jenkins/client.ts"] },
   { id: "logs", name: "Datadog and CloudWatch Logs", purpose: "Evidence for bug investigation.", how: "Datadog over its REST API; CloudWatch through the AWS SDK, loaded on demand.", where: ["connectors/logs/datadog.ts", "connectors/logs/cloudwatch.ts"] },
+  { id: "aws", name: "AWS (read-only inspector)", purpose: "Live Cognito user pool and app client settings, and CloudTrail events, as evidence for stories and bugs that talk about them.", how: "The orchestrator calls an allowlist of Describe, List and Lookup operations through the AWS SDK, loaded on demand, with each environment's own read-only key. The agent gets a masked summary and never holds the keys.", where: ["connectors/aws/index.ts", "connectors/aws/client.ts", "pipeline/stages/aws-evidence.ts"] },
   { id: "chat", name: "WhatsApp and Microsoft Teams", purpose: "Alerts, a morning summary, and commands from an allowed person.", how: "Meta's Graph API for WhatsApp (voice notes can be transcribed with OpenAI, only when configured) and the Bot Framework for Teams, with the token verified by this code.", where: ["interfaces/chat/bot.ts", "interfaces/whatsapp/inbound.ts", "platform/teams/auth.ts"] },
   { id: "sso", name: "Single sign-on", purpose: "Who may open the console.", how: "SAML, through @node-saml/node-saml; otherwise an access token.", where: ["platform/auth/index.ts"] },
   { id: "stores", name: "History, usage and settings stores", purpose: "Where run history, usage and people's settings are kept.", how: "Files by default; MongoDB or PostgreSQL when configured, with the driver loaded on demand.", where: ["platform/history/mongodb.ts", "platform/usage/store.ts", "platform/usersettings/store.ts"] },
@@ -275,6 +276,8 @@ export const libraries: Record<string, { kind: AboutLibrary["kind"]; purpose: st
   pg: { kind: "on demand", purpose: "PostgreSQL for history, usage and settings. Installed only where used." },
   "@aws-sdk/client-codecommit": { kind: "on demand", purpose: "AWS CodeCommit as the source control provider." },
   "@aws-sdk/client-cloudwatch-logs": { kind: "on demand", purpose: "CloudWatch Logs as a log source for bug investigation." },
+  "@aws-sdk/client-cognito-identity-provider": { kind: "on demand", purpose: "Reads Cognito user pools and app clients for the read-only AWS inspector." },
+  "@aws-sdk/client-cloudtrail": { kind: "on demand", purpose: "Looks up CloudTrail events for the read-only AWS inspector." },
   typescript: { kind: "build", purpose: "The language, and type checking." },
   tsx: { kind: "build", purpose: "Runs the TypeScript directly in development and for the commands." },
   "@types/ws": { kind: "build", purpose: "Type definitions for ws." },
@@ -292,13 +295,13 @@ export const libraries: Record<string, { kind: AboutLibrary["kind"]; purpose: st
 };
 
 /** Packages the backend loads only when a feature needs them, so they are not in its package.json. */
-export const onDemand = ["mongodb", "pg", "@aws-sdk/client-codecommit", "@aws-sdk/client-cloudwatch-logs"];
+export const onDemand = ["mongodb", "pg", "@aws-sdk/client-codecommit", "@aws-sdk/client-cloudwatch-logs", "@aws-sdk/client-cognito-identity-provider", "@aws-sdk/client-cloudtrail"];
 
 export const layers: Array<{ id: string; name: string; purpose: string; where: string }> = [
   { id: "interfaces", name: "Interfaces", purpose: "How people and other systems reach the agent: the console server and its API, the command line, WhatsApp, Teams.", where: "interfaces/" },
   { id: "features", name: "Features", purpose: "Whole capabilities with their own screen or label: epics, ad hoc, data guide, UI audit, roadmap, PR review.", where: "features/" },
   { id: "pipeline", name: "Pipeline", purpose: "A story's run: intake from Jira, the stages, grooming, testing, delivery, evidence.", where: "pipeline/" },
-  { id: "connectors", name: "Connectors", purpose: "The outside: the AI engines, Jira, source control, Jenkins, logs.", where: "connectors/" },
+  { id: "connectors", name: "Connectors", purpose: "The outside: the AI engines, Jira, source control, Jenkins, logs, read-only AWS.", where: "connectors/" },
   { id: "platform", name: "Platform", purpose: "What everything shares: configuration, policy, security and masking, the work queue, workspaces, history, usage, notifications.", where: "platform/" },
 ];
 

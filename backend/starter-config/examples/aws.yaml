@@ -1,0 +1,34 @@
+# Copy to config/applications/<id>/aws.yaml
+# Read-only AWS inspector: the orchestrator reads Cognito user pools and app clients, and CloudTrail events, and gives
+# the agent a masked summary. It only calls Describe, List and Lookup operations; anything else is refused in code.
+#
+# Keys stay in backend/.env. This file only names the variables. Each environment needs its OWN key, from an IAM user
+# with only the policy `npm run aws -- policy --app=<id>` prints. No two environments may share a key variable.
+region: us-east-1
+
+# Words in a story's summary or description that make a run read these settings.
+# triggers: [cognito, user pool, app client, oauth scope, signin.user.admin]
+
+# Environments a run reads on its own. Others are read only with `npm run aws -- inspect`.
+pipeline_environments: [dev, uat]
+
+cloudtrail:
+  days: 30   # 1 to 90: CloudTrail's event history keeps 90 days
+  # events: [UpdateUserAttributes, DeleteUserAttributes, AdminUpdateUserAttributes, AdminDeleteUserAttributes, UpdateUserPoolClient, UpdateUserPool]
+
+environments:
+  dev:
+    access_key_env: AWS_DEV_READONLY_ACCESS_KEY_ID
+    secret_key_env: AWS_DEV_READONLY_SECRET_ACCESS_KEY
+    cognito:
+      user_pools: [us-east-1_EXAMPLEdev]
+  uat:
+    access_key_env: AWS_UAT_READONLY_ACCESS_KEY_ID
+    secret_key_env: AWS_UAT_READONLY_SECRET_ACCESS_KEY
+    cognito:
+      user_pools: [us-east-1_EXAMPLEuat]
+  # prod:
+  #   access_key_env: AWS_PROD_READONLY_ACCESS_KEY_ID
+  #   secret_key_env: AWS_PROD_READONLY_SECRET_ACCESS_KEY
+  #   cognito:
+  #     user_pools: [us-east-1_EXAMPLEprd]
