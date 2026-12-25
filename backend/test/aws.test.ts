@@ -8,7 +8,7 @@ import { normalizeApplication } from "../src/platform/config/index.js";
 import { allowedOperations, guarded, isAllowedOperation, ReadOnlyAws, RefusedOperationError, credentialsFor } from "../src/connectors/aws/client.js";
 import { normalizeAws } from "../src/connectors/aws/settings.js";
 import { clientFacts } from "../src/connectors/aws/cognito.js";
-import { trailEventFacts } from "../src/connectors/aws/cloudtrail.js";
+import { belongs, trailEventFacts } from "../src/connectors/aws/cloudtrail.js";
 import { awsReadOnlyPolicy, formatAwsInspection, inspectAwsEnvironment, storiesWantAws } from "../src/connectors/aws/index.js";
 import { awsPromptSection } from "../src/pipeline/core/prompt.js";
 
@@ -177,4 +177,18 @@ test("the IAM policy grants exactly the allowlist, on the configured pools", () 
   const actions = policy.Statement.flatMap((statement) => statement.Action as string[]);
   assert.deepEqual(actions, ["cognito-idp:DescribeUserPool", "cognito-idp:ListUserPoolClients", "cognito-idp:DescribeUserPoolClient", "cloudtrail:LookupEvents"]);
   assert.deepEqual(policy.Statement[0].Resource, [`arn:aws:cognito-idp:eu-west-1:*:userpool/${pool}`]);
+});
+
+test("a CloudTrail event is tied to its pool by resources or its app client, so environments in one account stay apart", () => {
+  const key = Buffer.alloc(32, 1);
+  const own = trailEventFacts({ EventName: "UpdateUserAttributes", EventTime: "2026-11-23T08:31:23Z", CloudTrailEvent: JSON.stringify({ userIdentity: { type: "Unknown" }, requestParameters: { userAttributes: "HIDDEN_DUE_TO_SECURITY_REASONS" }, resources: [{ type: "AWS::Cognito::UserPool", ARN: `arn:aws:cognito-idp:eu-west-1:123456789012:userpool/${pool}` }] }) }, key)!;
+  assert.equal(own.userPoolId, pool);
+  assert.deepEqual(own.attributes, []);
+  const revoke = trailEventFacts({ EventName: "RevokeToken", EventTime: "2026-11-16T06:26:41Z", CloudTrailEvent: JSON.stringify({ userIdentity: { type: "Unknown" }, requestParameters: { token: "HIDDEN", clientId: "web1" } }) }, key)!;
+  assert.equal(revoke.clientId, "web1");
+  assert.ok(belongs(own, [pool], []));
+  assert.ok(!belongs(own, ["eu-west-1_Prod1"], ["web1"]), "an event naming another pool is left out");
+  assert.ok(belongs(revoke, [pool], ["web1"]));
+  assert.ok(!belongs(revoke, ["eu-west-1_Prod1"], ["prodclient"]), "an event naming another environment's client is left out");
+  assert.ok(belongs({}, [pool], ["web1"]), "an event naming neither is kept as unknown");
 });

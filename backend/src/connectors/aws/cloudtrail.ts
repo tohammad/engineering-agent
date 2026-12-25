@@ -9,6 +9,8 @@ export interface TrailEventFacts {
   /** IAM user, assumed role, AWS service, or a user's own Cognito token (Unknown). */
   identityType: string;
   userPoolId?: string;
+  /** The app client the call was made through, when the event names one. Client ids are public. */
+  clientId?: string;
   /** Attribute names that were changed. Values are never kept. */
   attributes: string[];
   error?: string;
@@ -38,10 +40,15 @@ const pageLimit = 10;
 const sampleLimit = 25;
 
 /**
- * Looks up the named events in CloudTrail's event history for the last `days`, one event name at a time. Only events
- * for the given user pools are kept when an event names its pool; events that name no pool are kept too.
+ * Looks up the named events in CloudTrail's event history for the last `days`, one event name at a time. Event history
+ * is per account and region, so several environments in one account see the same events: an event is kept when it
+ * names one of the given pools, or else one of their app clients. An event that names neither is kept and shown as
+ * of unknown pool.
  */
-export async function lookupTrailEvents(aws: ReadOnlyAws, options: { region: string; days: number; events: string[]; userPools: string[]; now?: Date; key?: Buffer }): Promise<TrailReport> {
+export async function lookupTrailEvents(
+  aws: ReadOnlyAws,
+  options: { region: string; days: number; events: string[]; userPools: string[]; clientIds?: string[]; now?: Date; key?: Buffer }
+): Promise<TrailReport> {
   const now = options.now ?? new Date();
   const start = new Date(now.getTime() - options.days * 86_400_000);
   const key = options.key ?? crypto.randomBytes(32);
@@ -62,7 +69,7 @@ export async function lookupTrailEvents(aws: ReadOnlyAws, options: { region: str
       pages += 1;
       for (const item of (page.Events as Array<Record<string, unknown>>) ?? []) {
         const facts = trailEventFacts(item, key);
-        if (facts && (!facts.userPoolId || options.userPools.length === 0 || options.userPools.includes(facts.userPoolId))) found.push(facts);
+        if (facts && belongs(facts, options.userPools, options.clientIds ?? [])) found.push(facts);
       }
       next = page.NextToken ? String(page.NextToken) : undefined;
     } while (next && pages < pageLimit);
@@ -71,6 +78,13 @@ export async function lookupTrailEvents(aws: ReadOnlyAws, options: { region: str
   }
   samples.sort((a, b) => b.time.localeCompare(a.time));
   return { days: options.days, region: options.region, summaries, samples: samples.slice(0, sampleLimit) };
+}
+
+/** Whether an event is about these pools: by the pool it names, else by the app client it names, else unknown and kept. */
+export function belongs(facts: Pick<TrailEventFacts, "userPoolId" | "clientId">, userPools: string[], clientIds: string[]) {
+  if (facts.userPoolId) return userPools.length === 0 || userPools.includes(facts.userPoolId);
+  if (facts.clientId && clientIds.length) return clientIds.includes(facts.clientId);
+  return true;
 }
 
 function summarize(event: string, found: TrailEventFacts[], truncated: boolean): TrailEventSummary {
@@ -102,13 +116,18 @@ export function trailEventFacts(item: Record<string, unknown>, key: Buffer): Tra
     : Array.isArray(request.userAttributeNames)
       ? (request.userAttributeNames as unknown[]).map(String)
       : [];
-  const pool = String(request.userPoolId ?? extra.userPoolId ?? "").trim();
+  // Calls made with a user's own token name their pool only in resources, as the user pool's ARN.
+  const resources = Array.isArray(detail.resources) ? (detail.resources as Array<Record<string, unknown>>) : [];
+  const poolArn = resources.map((resource) => String(resource?.ARN ?? "")).find((arn) => arn.includes(":userpool/"));
+  const pool = String(request.userPoolId ?? extra.userPoolId ?? poolArn?.split(":userpool/")[1] ?? "").trim();
+  const clientId = String(request.clientId ?? "").trim();
   return {
     time: new Date(String(item.EventTime ?? detail.eventTime ?? "")).toISOString(),
     event: String(item.EventName ?? detail.eventName ?? ""),
     principal: who === "unknown" ? "unknown" : `p-${crypto.createHmac("sha256", key).update(who).digest("hex").slice(0, 8)}`,
     identityType: String(identity.type ?? "Unknown"),
     ...(pool ? { userPoolId: pool } : {}),
+    ...(/^[a-z0-9]{1,128}$/i.test(clientId) ? { clientId } : {}),
     attributes: [...new Set(attributes)].filter((name) => /^[\w:.-]{1,64}$/.test(name)),
     ...(detail.errorCode ? { error: String(detail.errorCode) } : {}),
     client: clientKind(String(detail.userAgent ?? "")),

@@ -40,7 +40,8 @@ export async function inspectAwsEnvironment(
     }
     if (aws.cloudtrail.events.length) {
       try {
-        report.trail = await lookupTrailEvents(caller, { region: settings.region, days: aws.cloudtrail.days, events: aws.cloudtrail.events, userPools: settings.cognitoUserPools, now: options.now });
+        const clientIds = report.pools.flatMap((pool) => pool.clients.map((client) => client.id));
+        report.trail = await lookupTrailEvents(caller, { region: settings.region, days: aws.cloudtrail.days, events: aws.cloudtrail.events, userPools: settings.cognitoUserPools, clientIds, now: options.now });
       } catch (error) {
         report.problems.push(`CloudTrail: ${message(error)}`);
       }
@@ -83,7 +84,7 @@ export function formatAwsInspection(report: AwsInspection): string {
   }
   if (report.trail) {
     const trail = report.trail;
-    lines.push(`\n#### CloudTrail, last ${trail.days} days (${trail.region} event history)`);
+    lines.push(`\n#### CloudTrail, last ${trail.days} days (${trail.region} event history; events naming another pool or client are left out)`);
     for (const item of trail.summaries) {
       lines.push(
         `- ${item.event}: ${item.count} event${item.count === 1 ? "" : "s"}${item.count ? `, ${item.failed} failed, ${item.principals} distinct caller${item.principals === 1 ? "" : "s"}, ${item.first} to ${item.last}` : ""}${item.truncated ? " (stopped at the page limit; there may be more)" : ""}`
@@ -92,7 +93,7 @@ export function formatAwsInspection(report: AwsInspection): string {
     if (trail.samples.length) {
       lines.push(`\nNewest events (callers are hashed for this report only; attribute values are never read):`);
       for (const item of trail.samples) {
-        lines.push(`- ${item.time} ${item.event} by ${item.principal} (${item.identityType}, ${item.client})${item.userPoolId ? ` pool ${item.userPoolId}` : ""}${item.attributes.length ? ` changed [${item.attributes.join(", ")}]` : ""}${item.error ? ` failed: ${item.error}` : ""}`);
+        lines.push(`- ${item.time} ${item.event} by ${item.principal} (${item.identityType}, ${item.client})${item.userPoolId ? ` pool ${item.userPoolId}` : item.clientId ? "" : " pool unknown"}${item.clientId ? ` client ${item.clientId}` : ""}${item.attributes.length ? ` changed [${item.attributes.join(", ")}]` : ""}${item.error ? ` failed: ${item.error}` : ""}`);
       }
     }
   }
