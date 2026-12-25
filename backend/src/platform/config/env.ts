@@ -65,12 +65,16 @@ export function withoutServiceSecrets(env: NodeJS.ProcessEnv = process.env) {
 /** Credentials of this tool's own that a test, a service under test, or a data script has no use for. */
 const toolSecret = /^(ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN|XRAY_CLIENT_ID|XRAY_CLIENT_SECRET|TEST_MONGODB_URL)$/;
 
+/** This server's own settings. A service that listens on PORT would otherwise take the console's port. */
+const ownSetting = /^(PORT|UI_PORT|AGENT_API_URL)$/;
+
 /**
  * The environment for the suites, the services under test, and the test data steps. It is the orchestrator's own
  * environment without its tokens for the tracker, source control, Jenkins, Claude, and Xray, because the code that
- * runs here comes from the branch under test. Variables set to an empty string are dropped too: a program that reads
- * its settings from the environment treats "" as a value and loses its own default, which an unset variable would keep.
+ * runs here comes from the branch under test, and without its own server settings (PORT, UI_PORT, AGENT_API_URL).
+ * Variables set to an empty string are dropped too: a program that reads its settings from the environment treats ""
+ * as a value and loses its own default, which an unset variable would keep.
  */
 export function childEnvironment(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(withoutServiceSecrets(env)).filter(([name, value]) => value !== "" && value !== undefined && !toolSecret.test(name)));
+  return Object.fromEntries(Object.entries(withoutServiceSecrets(env)).filter(([name, value]) => value !== "" && value !== undefined && !toolSecret.test(name) && !ownSetting.test(name)));
 }

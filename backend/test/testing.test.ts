@@ -413,6 +413,13 @@ test("suites and services run without the orchestrator's own credentials, and an
   assert.deepEqual(Object.keys(env).sort(), ["HOME", "KEEP_ME", "PATH"]);
 });
 
+test("a service does not take the console's own port, but can still be given one", async () => {
+  const { childEnvironment } = await import("../src/platform/config/env.js");
+  const env = childEnvironment({ PATH: "/bin", PORT: "8787", UI_PORT: "5173", AGENT_API_URL: "http://127.0.0.1:8787", SERVICE_PORT: "4900" });
+  assert.deepEqual(Object.keys(env).sort(), ["PATH", "SERVICE_PORT"]);
+  assert.equal({ ...env, ...{ PORT: "4900" } }.PORT, "4900", "a service's own env in services.yaml still sets PORT");
+});
+
 // ---- Only the tests related to the change ----
 
 test("only the tests that mention a changed module run, a changed test runs itself, and shared files run everything", async () => {
