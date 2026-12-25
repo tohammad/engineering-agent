@@ -43,6 +43,8 @@ export interface PromptScope {
   rootCause?: { file: string; summary: string; confidence: string };
   /** Recent log lines found for a bug investigation, as evidence that may or may not be related. */
   logEvidence?: string;
+  /** Live AWS settings read by the orchestrator for a story that talks about them. Empty when none were read. */
+  awsEvidence?: string;
   /** Set when this run selected a database tool. The connection string stays in urlEnv. */
   database?: { label: string; driver: string; summary: string; urlEnv: string };
 }
@@ -258,14 +260,14 @@ Then write the full markdown for ${subtaskDocument}, one document per story, eac
 Each subtask title must name the repository and the change, for example "<repository>/<module> – <specific change>".
 ${subtaskShape(titles)}
 The orchestrator creates one ${links.label} subtask per heading and copies this description onto it.
-These files belong in the workspace folders above, not inside a product repository.`;
+These files belong in the workspace folders above, not inside a product repository.${awsPromptSection(scope.awsEvidence)}`;
     case "bug_investigation": {
       const reportFile = relative(rootCauseFile(config.paths, stories.length === 1 ? stories[0].key : branch));
       return `Investigate the bug ${keys} and find its root cause. Do not change product code, and do not create branches or commits.
 Read the bug (its steps, expected and actual behaviour, environment, comments, and attachments), then the code: start from the screen, route, job, or message the bug names and follow the data to where it goes wrong. Use git log and git blame on the suspect lines to find when and why they changed. If a checkout is not on the branch the bug was found on, read that branch with git show origin/<branch>:<path>.
 Find the cause, not only the symptom. Check whether the same mistake is made in other places. Say which of your findings you verified by reading the code or running something, and which you infer.
 If the bug cannot be reproduced or the cause cannot be found, say so and what you tried. Do not guess a cause and present it as found.
-${scope.logEvidence ? `\nRECENT LOGS (searched by the orchestrator; they may be unrelated to this bug, so use them only where they match the symptom):\n${scope.logEvidence}\n` : ""}
+${awsPromptSection(scope.awsEvidence)}${scope.logEvidence ? `\nRECENT LOGS (searched by the orchestrator; they may be unrelated to this bug, so use them only where they match the symptom):\n${scope.logEvidence}\n` : ""}
 Return the full root cause report in the reply, following the root cause report template exactly. The orchestrator saves it as ${reportFile} and posts a summary on the ${links.label} bug.
 In the completion report json, set "implementationSummary" to the one-sentence root cause, and add these keys:
 "rootCause": { "summary": "the root cause in one or two sentences", "confidence": "high | medium | low", "suspectFiles": ["repository/path:line"], "proposedFix": "the recommended change in one or two sentences" }`;
@@ -281,7 +283,7 @@ Fix the same mistake in the other places the report lists, or say why you left t
 Do not start with a fresh impact analysis document. Do not open a ${scm.requestNoun} in this phase.
 List every changed repository in repositoriesChanged. For each repository, set pullRequestBodies to the full pull request markdown. Start each body with a "Root cause" section taken from the report (what was wrong, why, and how this fixes it) and a "How it was tested" section.
 ${prRules}
-The orchestrator writes ${prDocument} from that list. Do not open the ${scm.requestNoun} in this phase.`;
+The orchestrator writes ${prDocument} from that list. Do not open the ${scm.requestNoun} in this phase.${awsPromptSection(scope.awsEvidence)}`;
       }
       return `Implement the acceptance criteria for ${keys} on branch ${branch}.
 Create that branch from ${describeBases(app)} and commit the code there even if a pull request cannot be opened.
@@ -292,7 +294,7 @@ Stay inside repositories these stories actually affect.
 Previous story context is background. Do not re-implement those issues.
 List every changed repository in repositoriesChanged. For each repository, set pullRequestBodies to the full pull request markdown.
 ${prRules}
-The orchestrator writes ${prDocument} from that list. Do not open the ${scm.requestNoun} in this phase.`;
+The orchestrator writes ${prDocument} from that list. Do not open the ${scm.requestNoun} in this phase.${awsPromptSection(scope.awsEvidence)}`;
     case "developer_testing":
       return `Run the strongest practical validation in each changed repository.
 Follow the developer testing template exactly. A one-line or placeholder document is not acceptable.
@@ -371,4 +373,10 @@ If a failure is unrelated to this story, prove it: run the same command on ${des
 ${write}
 ${run}
 The orchestrator writes ${report}. Do not open a ${context.scm.requestNoun} in this phase.`;
+}
+
+/** The prompt section for live AWS facts the orchestrator read, or nothing. */
+export function awsPromptSection(evidence: string | undefined) {
+  if (!evidence) return "";
+  return `\nLIVE AWS SETTINGS (read by the orchestrator with a read-only key; you cannot call AWS yourself). Base claims about the deployed configuration on these, and say when something you need is not here. Write any change to AWS as a runbook of exact commands for a person to review and run; never run it yourself:\n${evidence}\n`;
 }

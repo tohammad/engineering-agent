@@ -23,7 +23,7 @@ npm run agent:listen                      # HTTP API + console on http://127.0.0
 npm run docs:agents                       # regenerate docs/agents.md from src/features/about/catalog.ts
 ```
 
-Other CLIs are `npm run <name>` mapping to `src/interfaces/cli/<name>.ts` (account, usage, pr-review, groom, epic, services, isolation, test-db, publish-docs, jenkins, notify, whatsapp, teams-app). Full CLI flags and HTTP API are in `backend/README.md`.
+Other CLIs are `npm run <name>` mapping to `src/interfaces/cli/<name>.ts` (account, usage, pr-review, groom, epic, services, isolation, test-db, publish-docs, jenkins, aws, notify, whatsapp, teams-app). Full CLI flags and HTTP API are in `backend/README.md`.
 
 UI (from `ui/`): `npm run dev` (Vite, proxies `/api` to the backend; ports from `backend/.env` `PORT`/`UI_PORT`), `npm run build` (into `dist/`, served by the backend), `npm run typecheck`.
 

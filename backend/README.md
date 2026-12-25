@@ -22,6 +22,7 @@ backend/
         instructions.md        Agent rules for this application (optional)
         tools/                 Extra tracker, source control, or database tools (optional)
         logs.yaml              CloudWatch groups for dev, UAT, and prod (optional)
+        aws.yaml               Read-only AWS inspector: Cognito pools and CloudTrail per environment (optional)
         templates/             Overrides for templates/*.md (optional)
   starter-config/              A generic starting installation (no product in it); copy it and set AGENT_CONFIG_DIR
     applications/demo/         A sample application with services, commands, log search and a test kit
@@ -34,7 +35,7 @@ backend/
     interfaces/                How people and systems reach the agent: cli/ (npm run ...) and server/ (console API)
     pipeline/                  Taking a story to a PR: core/ (the run), stages/, delivery/, intake/, testing/, evidence/, grooming/, design/, live/
     features/                  Things built on top of the pipeline: epics/, pr-report/ (review PRs), references/
-    connectors/                Outside systems: trackers/ (Jira), scm/ (hosts), engines/ (Cursor, Claude), jenkins/, logs/
+    connectors/                Outside systems: trackers/ (Jira), scm/ (hosts), engines/ (Cursor, Claude), jenkins/, logs/, aws/
     platform/                  Shared foundations: config/, auth/, security/, history/, usage/, policy/, run/, workspace/, scheduler/
     runtime.ts                 Shared start-up for every entry point
   test/                        node:test suites
@@ -205,6 +206,16 @@ topics:
 
 `${NAME}` values are read from backend/.env when the page connects and never reach the browser; variables named `CONSOLE_KAFKA_*` are kept out of the agent's and the suites' environments. Reading never joins an application's consumer group: each read uses `engineering-agent-browse-<uuid>` (prefix set by `settings.browse_group_prefix`), commits nothing, and deletes the group afterwards.
 
+### applications/&lt;id&gt;/aws.yaml
+
+Optional. Lets the orchestrator read live AWS settings, read-only, as evidence for a story or bug. When a story's summary or description contains one of `triggers` (by default Cognito words), the planner, investigator and coder are given a masked summary of each `pipeline_environments` environment: every configured Cognito user pool (sign-in attributes, schema and which attributes are mutable, Lambda triggers) and every app client in it (auth flows, OAuth scopes, read and write attributes, token lifetimes, revocation), plus checks computed from them, and the `cloudtrail.events` of the last `cloudtrail.days` days (counts, failures, attribute names changed).
+
+- **Read-only in code.** Only `cognito-idp:DescribeUserPool`, `ListUserPoolClients`, `DescribeUserPoolClient` and `cloudtrail:LookupEvents` can be sent (`connectors/aws/client.ts`); any other call is refused before it leaves the machine, whatever the key allows. Changes to AWS are written by the agent as a runbook for a person to run.
+- **Keys per environment.** Each environment names its own `access_key_env` and `secret_key_env` (and optional `session_token_env`); there is no fallback to `AWS_ACCESS_KEY_ID`, and two environments may not share a variable. Give each key only the policy `npm run aws -- policy --app=<id>` prints, and rotate it.
+- **Masked.** Client secrets are never copied; CloudTrail callers become a hash that holds only within one report; attribute values, IPs and user agents are dropped. The text then goes through the secret masker and the engine's privacy masker.
+
+`npm run aws -- inspect --app=<id> [--env=uat]` prints the same report. See `starter-config/examples/aws.yaml`.
+
 ### applications/&lt;id&gt;/test-kits/&lt;KEY&gt;.yaml
 
 Optional. One file per story or bug, named by its ticket key: how to test it, the messages to send and the log lines that prove each step. The console's Test kits page (`#testkits`) lists them. On **Local** a step sends its Kafka message (to the first cluster with `produce: true` and no `confirm`, or the step's `cluster`) and watches the log of each `service` (a `services.yaml` id) for its lines. On an environment from `logs.yaml` nothing is sent: do the step there, and the lines are searched in its logs under `log_service`. A step with no `send` and no `expect` is checked by hand. `{name}` is replaced with a variable's value and `{now}` with the time in milliseconds. Results are kept per environment in `.agent-runs/test-kits/<application>/<KEY>.json`, and "Copy results for the PR" gives them as a Markdown table. See `starter-config/examples/test-kits/ORD-12.yaml`.
@@ -274,6 +285,8 @@ npm run agent -- PROJ-123 --files=core-api/src/price/price-service.ts       # re
 npm run account                                               # list accounts; npm run account -- claude
 claude setup-token                                            # Claude subscription token for CLAUDE_CODE_OAUTH_TOKEN, used when ANTHROPIC_API_KEY is empty
 npm run publish-docs -- PROJ-123                            # push files written with --skip-subtasks
+npm run aws -- inspect --app=storefront --env=uat           # read-only: Cognito pools and CloudTrail events, masked
+npm run aws -- policy --app=storefront                      # the IAM policy each environment's read-only key needs
 npm run agent:listen                                          # HTTP API and console
 npm test
 npm run typecheck

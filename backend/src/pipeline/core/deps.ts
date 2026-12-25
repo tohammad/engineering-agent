@@ -62,6 +62,8 @@ export interface RunScope {
   rootCause?: { file: string; summary: string; confidence: string };
   /** Recent log lines found for a bug investigation. */
   logEvidence?: string;
+  /** Live AWS settings read for this run's stories. Empty string: looked, nothing to give. */
+  awsEvidence?: string;
   /** Test data lives in collections with this prefix. */
   testData?: { prefixEnv: string; prefix: string; seed: string[] };
   dataContract?: string;

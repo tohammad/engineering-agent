@@ -13,6 +13,7 @@ import { AgentRunSnapshot } from "../../types.js";
 import { followUpAgent } from "./agent.js";
 import { runAgentStage, templateRelative } from "./stage.js";
 import { ensureSubtasks } from "./subtasks.js";
+import { gatherAwsEvidence } from "./aws-evidence.js";
 
 /** Planner: reads the story and the code, then writes the impact analysis and one subtask per repository change. Changes no code. */
 export async function planStage(run: RunContext) {
@@ -25,6 +26,7 @@ export async function planStage(run: RunContext) {
     `Analyze ${keys} against ${app.name}. Follow ${templateRelative(run, "impact-analysis.md")}. Cover scope, current behavior, impacted repositories, solution, risks, and acceptance criteria.`
   );
   if (!workflow.impact_analysis) return;
+  await gatherAwsEvidence(run);
   await runAgentStage(run, "impact_analysis", {
     refine: (snapshot) => insistOnDetail(run, snapshot),
     save: (snapshot) => saveAnalysis(run, snapshot),

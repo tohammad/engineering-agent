@@ -3,6 +3,7 @@ import { RunContext } from "../core/deps.js";
 import { describePullRequests } from "./pull-request.js";
 import { runAgentStage } from "./stage.js";
 import { ensureSubtasks } from "./subtasks.js";
+import { gatherAwsEvidence } from "./aws-evidence.js";
 
 /** Coder: implements the story on a branch and adds unit tests for the logic it changes. */
 export async function developStage(run: RunContext) {
@@ -15,5 +16,6 @@ export async function developStage(run: RunContext) {
     `Implement ${keys} in the affected ${app.name} repositories and add unit tests for changed business logic.`
   );
   if (!workflow.development && !workflow.unit_tests) return;
+  await gatherAwsEvidence(run);
   await runAgentStage(run, "development", { save: (snapshot) => void describePullRequests(run, snapshot) });
 }

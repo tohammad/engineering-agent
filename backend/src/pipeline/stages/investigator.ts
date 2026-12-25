@@ -12,6 +12,7 @@ import { environmentHasSources, logEnvironments } from "../../connectors/logs/se
 import { AgentRunSnapshot, RootCause } from "../../types.js";
 
 import { runAgentStage } from "./stage.js";
+import { gatherAwsEvidence } from "./aws-evidence.js";
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -96,6 +97,7 @@ export async function investigateBugStage(run: RunContext) {
   const key = stories.length === 1 ? stories[0].key : scope.branch;
   const file = rootCauseFile(config.paths, key);
   scope.logEvidence = await recentLogEvidence(run);
+  await gatherAwsEvidence(run);
 
   let snapshot: AgentRunSnapshot | undefined;
   await runAgentStage(run, "bug_investigation", {
