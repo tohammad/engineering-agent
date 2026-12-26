@@ -37,7 +37,7 @@ test("a bounty is opened, paid by its maintainer, or refunded after the deadline
 
     assert.match((await open()).text, /Opened bounty 1\./);
     const shown = await bounty(["show", "1"], "", contract);
-    assert.match(shown.text, /Bounty 1: open\nIssue +https:\/\/github\.com\/acme\/shop\/issues\/12\nReward +2\.5 HBAR/);
+    assert.match(shown.text, /Bounty 1: open\nIssue +https:\/\/github\.com\/acme\/shop\/issues\/12\nReward +2\.5 ETH/);
 
     const refused = await release("1", funder.privateKey);
     assert.deepEqual([refused.ok, refused.text.trim()], [false, "Only the bounty's maintainer can release it."]);

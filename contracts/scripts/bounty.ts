@@ -4,7 +4,7 @@ import { Contract, ContractFactory, formatUnits, getAddress, Interface, JsonRpcP
 
 const usage = `Usage:
   npm run bounty -- deploy
-  npm run bounty -- open <issue-url> --amount=<HBAR> --maintainer=<0x...> --days=<1-365>
+  npm run bounty -- open <issue-url> --amount=<HBAR or ETH> --maintainer=<0x...> --days=<1-365>
   npm run bounty -- show <id>
   npm run bounty -- release <id> --to=<0x...> --pr=<url>
   npm run bounty -- refund <id>`;
@@ -41,7 +41,7 @@ async function main() {
   try {
     // Payments are sent with 18 decimals everywhere, but inside a contract Hedera counts in tinybars, which have 8.
     const { chainId } = await provider.getNetwork();
-    const decimals = chainId === 295n || chainId === 296n ? 8 : 18;
+    const [currency, decimals] = chainId === 295n || chainId === 296n ? ["HBAR", 8] : ["ETH", 18];
     const signer = () => new Wallet(required("BOUNTY_PRIVATE_KEY"), provider);
     const { abi, bytecode } = artifact();
 
@@ -72,7 +72,7 @@ async function main() {
       if (bounty.status === 0n) throw new Error(`There is no bounty ${target}.`);
       console.log(`Bounty ${target}: ${statuses[Number(bounty.status)]}
 Issue       ${bounty.issue}
-Reward      ${formatUnits(bounty.amount, decimals)} HBAR
+Reward      ${formatUnits(bounty.amount, decimals)} ${currency}
 Funder      ${bounty.funder}
 Maintainer  ${bounty.maintainer}
 Deadline    ${new Date(Number(bounty.deadline) * 1000).toISOString()}`);
