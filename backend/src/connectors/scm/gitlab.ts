@@ -42,6 +42,7 @@ export function createGitLab(settings: ScmSettings, env: NodeJS.ProcessEnv = act
       state: mr.json.state === "merged" ? "merged" : mr.json.state === "opened" ? "open" : "closed",
       source: String(mr.json.source_branch ?? ""),
       destination: String(mr.json.target_branch ?? ""),
+      headCommit: mr.json.sha,
       url: String(mr.json.web_url ?? ""),
       files: files.map(({ path, status, additions, deletions }) => ({ path, status, additions, deletions })),
       diff: files.map((file) => file.diff).join("\n"),

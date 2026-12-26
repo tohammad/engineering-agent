@@ -16,6 +16,7 @@ src/
     testing/      Test plans, results, Xray, the test database guard
     integration/  Running test suites and services, Playwright results
     evidence/     Acceptance criteria and the evidence report
+    receipts/     Delivery receipts: a finished run's record, its published fingerprint, and verifying one
     scenarios/    The shared test-data catalogue
     design/       The application's design system, given to coding runs
     live/         Live progress of a run
@@ -30,6 +31,7 @@ src/
     engines/      AgentRunners: Cursor (local, cloud) and Claude, and the wrapper that records their usage
     jenkins/      Jenkins client
     logs/         CloudWatch log search
+    ledger/       The public ledger delivery receipts are published to (Hedera)
   platform/     Foundations everything uses
     config/       Loading agent.yaml, accounts, paths, environment (index), applications (application), workflows (workflow)
     auth/         Tokens and Microsoft SAML sign-in

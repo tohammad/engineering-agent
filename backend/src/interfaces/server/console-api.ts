@@ -373,6 +373,7 @@ export function listRunStates(stateDir: string) {
       merges: state.merges ?? [],
       deployments: (state.deployments ?? []).map((item) => ({ ...item, verification: item.verification ? { passed: item.verification.passed, checks: item.verification.checks.length, failed: item.verification.checks.filter((check) => !check.ok).map((check) => check.name) } : undefined })),
       evidence: state.evidence ? { summary: state.evidence.summary, risk: state.evidence.risk, criteria: state.evidence.criteria, report: state.evidence.report ?? "", generatedAt: state.evidence.generatedAt } : null,
+      receipt: state.receipt ?? null,
       buildFailures: (state.buildFailures ?? []).map((item) => ({ environment: item.environment, build: item.build, category: item.category, summary: item.summary, action: item.action })),
       pullRequests: (state.pullRequests ?? []).map((pr) => ({ repository: pr.repository, url: pr.url ?? "", branch: pr.branch ?? "" })),
       brief: state.brief

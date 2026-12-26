@@ -51,6 +51,21 @@ history:
   # MongoDB database name when the url does not include one. Postgres uses the database in the url.
   database: ${RUN_HISTORY_DATABASE:-engineering_agent}
 
+# Delivery receipts (docs/delivery-receipts.md). When a run that opened a pull request finishes, a receipt of what was approved,
+# tested, reviewed and committed is saved, and its fingerprint is published to a Hedera topic, so someone outside the company can
+# check it was not changed. Nothing readable is published. Off by default: nothing is made or sent.
+receipts:
+  enabled: false
+  # Application ids that get receipts. Empty is every application.
+  applications: []
+  # testnet is free and for trying it out. Use mainnet for receipts that must last.
+  network: testnet
+  # npm run receipt -- create-topic makes this, once operator_id and the key are set.
+  topic_id: ""
+  # The Hedera account that pays, and the variable in backend/.env with its DER encoded private key.
+  operator_id: ""
+  operator_key_env: HEDERA_OPERATOR_KEY
+
 server:
   port: ${PORT:-8787}
   # Bearer token required by the HTTP API and console. Leave empty for open access on a trusted machine.

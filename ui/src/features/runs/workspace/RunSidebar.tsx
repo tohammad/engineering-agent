@@ -183,6 +183,20 @@ export function RunSidebar({ catalog, view, timeline, onApprove, onPause, onResu
           </Meta>
         ) : null}
         {view.run.evidence ? <EvidencePanel evidence={view.run.evidence} /> : null}
+        {view.run.receipt ? (
+          <Meta label="Delivery receipt">
+            <span className="flex flex-col gap-1">
+              {view.run.receipt.published ? (
+                <a href={`https://hashscan.io/${view.run.receipt.published.network}/topic/${view.run.receipt.published.topicId}`} target="_blank" rel="noreferrer" className="text-emerald-700 hover:underline dark:text-emerald-400">
+                  Published on Hedera {view.run.receipt.published.network}, message {view.run.receipt.published.sequenceNumber}
+                </a>
+              ) : (
+                <span className="text-amber-700 dark:text-amber-400" title={view.run.receipt.error}>Not published yet</span>
+              )}
+              <span className="break-all font-mono text-[11px] text-faint">{view.run.receipt.file}</span>
+            </span>
+          </Meta>
+        ) : null}
         {view.run.integration?.report ? <Meta label="Integration report"><span className="break-all font-mono text-[11px] text-faint">{view.run.integration.report}</span></Meta> : null}
       </dl>
       {view.run.brief ? <BriefSummary brief={view.run.brief} /> : null}

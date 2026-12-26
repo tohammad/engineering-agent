@@ -8,6 +8,7 @@ import { normalizeWhatsapp, type WhatsappSettings } from "../whatsapp/settings.j
 import { normalizeNotifications, type NotifySettings } from "../notify/settings.js";
 import { normalizeAccountPlan, normalizeUsageSettings, type UsageSettings } from "../usage/settings.js";
 import { defaultPrivacy, privacyCategories, type PrivacyCategory, type PrivacySettings } from "../privacy/masker.js";
+import { normalizeReceipts, type ReceiptSettings } from "../receipts/settings.js";
 import { loadToolFiles, ToolFile } from "./tools.js";
 import { AgentPaths, backendRoot as defaultBackendRoot } from "./paths.js";
 import { Application, ScmProviderId } from "../../types.js";
@@ -71,6 +72,8 @@ export interface AgentConfig {
   creditAi: boolean;
   /** What is masked before text reaches the agent. See platform/privacy. */
   privacy: { settings: Pick<PrivacySettings, "mode" | "categories" | "allowEmailDomains">; binaryAttachments: "warn" | "skip"; /** Say it on the story in the tracker when a run ends. */ reportInTracker: boolean };
+  /** Delivery receipts on a public ledger. Off unless agent.yaml turns them on. */
+  receipts: ReceiptSettings;
   /** Stories the agent picks up from the tracker by itself. */
   intake: IntakeSettings;
   applications: Application[];
@@ -154,6 +157,7 @@ export function loadConfig(options: LoadOptions = {}): AgentConfig {
   const name = raw.product?.name?.trim() || "Engineering Agent";
   const accountFile = readYaml(path.join(configDir, "accounts.yaml"), { accounts: [], default: "" }) as RawAccounts;
 
+  const applications = loadApplications(configDir, env);
   const loaded: AgentConfig = {
     product: { name, slug: slugify(name) },
     tracker: {
@@ -182,7 +186,8 @@ export function loadConfig(options: LoadOptions = {}): AgentConfig {
     creditAi: raw.credit_ai !== false,
     privacy: normalizePrivacy(raw.privacy),
     intake: normalizeIntake(raw.intake),
-    applications: loadApplications(configDir, env),
+    receipts: normalizeReceipts(raw.receipts, applications.map((app) => app.id)),
+    applications,
     toolFiles: loadToolFiles(configDir, env),
     workflowConfig: normalizeWorkflowConfig(readYaml(path.join(configDir, "workflow.yaml"), {}).workflow ?? {}),
     accounts: (accountFile.accounts ?? []).map((account) => ({
@@ -241,6 +246,7 @@ interface RawAgent {
   claude?: { stages?: Record<string, { model?: string; effort?: string }> };
   credit_ai?: boolean;
   privacy?: { mode?: string; categories?: string[]; allow_email_domains?: string[]; binary_attachments?: string; report_in_tracker?: boolean };
+  receipts?: Record<string, unknown>;
   intake?: RawIntake;
 }
 

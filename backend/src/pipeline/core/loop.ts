@@ -2,6 +2,8 @@ import { notifier } from "../../platform/notify/notifier.js";
 import { describeBases } from "../../platform/workspace/bases.js";
 import { runEndedMessage } from "../../platform/notify/cards.js";
 import { commentsEnabled } from "../stages/comments.js";
+import { issueReceipt } from "../receipts/index.js";
+import { approvalOf } from "./approvals.js";
 import { finishSubtask } from "../stages/subtasks.js";
 import { executeStage } from "../stages/index.js";
 import { Application, CliOptions, Gate, Phase, RunState, Story, Workflow } from "../../types.js";
@@ -140,6 +142,7 @@ export async function executeRun(run: RunContext, phases: Phase[], options: CliO
           }
           approvalsLeft -= 1;
           state.pendingGate = undefined;
+          state.approvals = [...(state.approvals ?? []), approvalOf(phase as Gate, options, paths, stories)];
           state.completedPhases.push(phase);
           saveState(paths.stateDir, state);
           log(`Approval accepted for ${gateName(phase)}.`);
@@ -178,6 +181,7 @@ export async function executeRun(run: RunContext, phases: Phase[], options: CliO
         await live?.flush("running");
       }
 
+      if (progressed) await issueReceipt(run);
       log(`Completed ${keys}.`);
       events.emit({ type: "run_end", status: "completed" });
       await remember(run, events, "completed");

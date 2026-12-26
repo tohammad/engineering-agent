@@ -70,6 +70,11 @@ export function releaseReportFile(paths: AgentPaths, key: string) {
   return path.join(paths.outputs.releases, key, `RELEASE_${path.basename(key)}.md`);
 }
 
+/** One file per finished run, so an earlier receipt of the same story is kept. */
+export function receiptFile(paths: AgentPaths, key: string, createdAt: string) {
+  return path.join(paths.outputs.releases, key, `RECEIPT_${path.basename(key)}_${createdAt.replace(/[-:]|\.\d+/g, "")}.json`);
+}
+
 export function groomingReportFile(paths: AgentPaths, key: string) {
   return path.join(paths.outputs.grooming, `GROOMING_${path.basename(key)}.md`);
 }

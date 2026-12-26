@@ -153,6 +153,18 @@ export interface RunBrief {
   files: Array<{ repository: string; path: string; exists?: boolean }>;
 }
 
+/** One approval gate a person passed. */
+export interface Approval {
+  gate: Gate;
+  /** The sign-in of the person. Without one, where the approval came from, such as "intake" or "command line". */
+  by: string;
+  at: string;
+  /** Given when the run was started (--approve-all), before there was anything to look at. */
+  inAdvance?: boolean;
+  /** For the implementation gate: fingerprints of the impact analyses as they were when approved. */
+  plans?: Array<{ name: string; sha256: string }>;
+}
+
 export interface RunState {
   storyKey: string;
   applicationId: string;
@@ -193,6 +205,10 @@ export interface RunState {
   issueType?: string;
   activePhase?: Phase;
   pendingGate?: Gate;
+  /** Every approval gate passed so far, and by whom. */
+  approvals?: Approval[];
+  /** The delivery receipt of the finished run, when receipts are on. */
+  receipt?: { file: string; published?: { network: string; topicId: string; sequenceNumber: number; transactionId: string }; error?: string };
   subtasks: StageSubtasks;
   storySubtasks?: Record<string, StageSubtasks>;
   /** The per-repository work sub-tasks this run created or updated from the impact analysis, by story. They follow the development stage. */

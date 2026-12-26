@@ -66,6 +66,8 @@ export interface SavedRun {
   deployments?: Array<{ environment: string; job: string; build?: number; url?: string; result: string; branch: string; verification?: { passed: boolean; checks: number; failed: string[] } }>;
   /** What the run has proven about each acceptance criterion. Written by the orchestrator at closeout. */
   evidence?: EvidenceSummary | null;
+  /** The delivery receipt, when the installation issues them. */
+  receipt?: { file: string; published?: { network: string; topicId: string; sequenceNumber: number }; error?: string } | null;
   buildFailures?: Array<{ environment: string; build?: number; category: string; summary: string; action: string }>;
   pullRequests: Array<{ repository: string; url: string; branch: string }>;
   brief?: RunBrief | null;

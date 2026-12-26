@@ -10,6 +10,7 @@
     "agent": "tsx src/interfaces/cli/run.ts",
     "agent:listen": "tsx src/interfaces/server/index.ts",
     "account": "tsx src/interfaces/cli/account.ts",
+    "receipt": "tsx src/interfaces/cli/receipt.ts",
     "usage": "tsx src/interfaces/cli/usage.ts",
     "notify": "tsx src/interfaces/cli/notify.ts",
     "whatsapp": "tsx src/interfaces/cli/whatsapp.ts",
@@ -40,6 +41,7 @@
     "@aws-sdk/client-cloudwatch-logs": "^3.1153.0",
     "@aws-sdk/client-codecommit": "^3.1149.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.967.0",
+    "@hiero-ledger/sdk": "^2.91.0",
     "mongodb": "^6.21.0",
     "pg": "^8.23.1"
   },

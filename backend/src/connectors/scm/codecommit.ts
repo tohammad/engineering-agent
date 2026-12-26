@@ -90,6 +90,7 @@ export function createCodeCommit(settings: ScmSettings, env: NodeJS.ProcessEnv =
       state: target.mergeMetadata?.isMerged ? "merged" : pullRequest.pullRequestStatus === "OPEN" ? "open" : "closed",
       source: String(target.sourceReference ?? "").replace(/^refs\/heads\//, ""),
       destination: String(target.destinationReference ?? "").replace(/^refs\/heads\//, ""),
+      headCommit: target.sourceCommit,
       url: pullRequestUrl(repository, id),
       files,
       diff: diffs.join("\n"),

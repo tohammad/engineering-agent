@@ -209,6 +209,12 @@ export function referenceCommands(example: string): CliCommand[] {
       examples: ["npm run usage", "npm run usage -- --account=claude --json"],
     },
     {
+      id: "receipt",
+      command: "npm run receipt -- verify <receipt.json> [document ...] [--topic=0.0.x] [--network=testnet|mainnet] | publish <KEY> | create-topic",
+      summary: "Check a delivery receipt against the public ledger, publish one that could not be published when its run finished, or create the topic receipts go to. Verifying needs no account. Receipts are off unless agent.yaml turns them on.",
+      examples: ["npm run receipt -- verify RECEIPT.json --topic=0.0.12345", `npm run receipt -- publish ${example}`],
+    },
+    {
       id: "notify",
       command: "npm run notify -- [test]",
       summary: "Show where notifications go (Teams, WhatsApp), or send a test message to each.",

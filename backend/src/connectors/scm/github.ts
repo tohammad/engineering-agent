@@ -57,6 +57,7 @@ export function createGitHub(settings: ScmSettings, env: NodeJS.ProcessEnv = act
       state: pr.json.merged ? "merged" : pr.json.state === "open" ? "open" : "closed",
       source: String(pr.json.head?.ref ?? ""),
       destination: String(pr.json.base?.ref ?? ""),
+      headCommit: pr.json.head?.sha,
       url: String(pr.json.html_url ?? ""),
       files: files.map((file) => ({ path: String(file.filename), status: status[file.status] ?? "modified", additions: Number(file.additions ?? 0), deletions: Number(file.deletions ?? 0) })),
       diff: diff.text,

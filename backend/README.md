@@ -70,6 +70,8 @@ Restart `npm run agent:listen` after changing configuration.
 | `server.token` | Bearer token for the API and console. Empty is open access | empty |
 | `server.ui_dist` | Built console | `../ui/dist` |
 
+`receipts` turns on [delivery receipts](docs/delivery-receipts.md), which are off by default: a record of what was approved, tested and committed, whose fingerprint is published to a Hedera topic so someone outside the company can check it.
+
 ### applications/&lt;id&gt;/application.yaml
 
 An application's `testing.yaml` and `delivery.yaml` may hold its test and delivery sections (`integration_testing`, `isolation`, `test_management`; `delivery`, `intake`) to keep `application.yaml` short. They are read as if they were part of it, and a section may be in one file only.
@@ -287,6 +289,7 @@ claude setup-token                                            # Claude subscript
 npm run publish-docs -- PROJ-123                            # push files written with --skip-subtasks
 npm run aws -- inspect --app=storefront --env=uat           # read-only: Cognito pools and CloudTrail events, masked
 npm run aws -- policy --app=storefront                      # the IAM policy each environment's read-only key needs
+npm run receipt -- verify RECEIPT.json --topic=0.0.12345     # check a delivery receipt; needs no account
 npm run agent:listen                                          # HTTP API and console
 npm test
 npm run typecheck

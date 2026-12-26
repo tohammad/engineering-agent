@@ -250,6 +250,7 @@ export const integrations: AboutIntegration[] = [
   { id: "jenkins", name: "Jenkins", purpose: "Builds and deploys a branch to an environment, and waits for the result.", how: "Jenkins' HTTP API with the credentials in the environment.", where: ["connectors/jenkins/client.ts"] },
   { id: "logs", name: "Datadog and CloudWatch Logs", purpose: "Evidence for bug investigation.", how: "Datadog over its REST API; CloudWatch through the AWS SDK, loaded on demand.", where: ["connectors/logs/datadog.ts", "connectors/logs/cloudwatch.ts"] },
   { id: "aws", name: "AWS (read-only inspector)", purpose: "Live Cognito user pool and app client settings, and CloudTrail events, as evidence for stories and bugs that talk about them.", how: "The orchestrator calls an allowlist of Describe, List and Lookup operations through the AWS SDK, loaded on demand, with each environment's own read-only key. The agent gets a masked summary and never holds the keys.", where: ["connectors/aws/index.ts", "connectors/aws/client.ts", "pipeline/stages/aws-evidence.ts"] },
+  { id: "ledger", name: "Hedera (delivery receipts)", purpose: "Lets someone outside the company check that the record of a finished run was not changed. Off unless agent.yaml turns it on.", how: "Only a fingerprint of the receipt is published, to a Hedera Consensus Service topic, through the Hedera SDK loaded on demand. Verifying reads the public mirror node over HTTP. The agent never holds the key.", where: ["connectors/ledger/hedera.ts", "pipeline/receipts/index.ts", "pipeline/receipts/verify.ts"] },
   { id: "chat", name: "WhatsApp and Microsoft Teams", purpose: "Alerts, a morning summary, and commands from an allowed person.", how: "Meta's Graph API for WhatsApp (voice notes can be transcribed with OpenAI, only when configured) and the Bot Framework for Teams, with the token verified by this code.", where: ["interfaces/chat/bot.ts", "interfaces/whatsapp/inbound.ts", "platform/teams/auth.ts"] },
   { id: "sso", name: "Single sign-on", purpose: "Who may open the console.", how: "SAML, through @node-saml/node-saml; otherwise an access token.", where: ["platform/auth/index.ts"] },
   { id: "stores", name: "History, usage and settings stores", purpose: "Where run history, usage and people's settings are kept.", how: "Files by default; MongoDB or PostgreSQL when configured, with the driver loaded on demand.", where: ["platform/history/mongodb.ts", "platform/usage/store.ts", "platform/usersettings/store.ts"] },
@@ -277,6 +278,7 @@ export const libraries: Record<string, { kind: AboutLibrary["kind"]; purpose: st
   "@aws-sdk/client-codecommit": { kind: "on demand", purpose: "AWS CodeCommit as the source control provider." },
   "@aws-sdk/client-cloudwatch-logs": { kind: "on demand", purpose: "CloudWatch Logs as a log source for bug investigation." },
   "@aws-sdk/client-cognito-identity-provider": { kind: "on demand", purpose: "Reads Cognito user pools and app clients for the read-only AWS inspector." },
+  "@hiero-ledger/sdk": { kind: "on demand", purpose: "Publishes delivery receipts to a Hedera topic, when receipts are on." },
   "@aws-sdk/client-cloudtrail": { kind: "on demand", purpose: "Looks up CloudTrail events for the read-only AWS inspector." },
   typescript: { kind: "build", purpose: "The language, and type checking." },
   tsx: { kind: "build", purpose: "Runs the TypeScript directly in development and for the commands." },
@@ -295,7 +297,7 @@ export const libraries: Record<string, { kind: AboutLibrary["kind"]; purpose: st
 };
 
 /** Packages the backend loads only when a feature needs them, so they are not in its package.json. */
-export const onDemand = ["mongodb", "pg", "@aws-sdk/client-codecommit", "@aws-sdk/client-cloudwatch-logs", "@aws-sdk/client-cognito-identity-provider", "@aws-sdk/client-cloudtrail"];
+export const onDemand = ["mongodb", "pg", "@aws-sdk/client-codecommit", "@aws-sdk/client-cloudwatch-logs", "@aws-sdk/client-cognito-identity-provider", "@aws-sdk/client-cloudtrail", "@hiero-ledger/sdk"];
 
 export const layers: Array<{ id: string; name: string; purpose: string; where: string }> = [
   { id: "interfaces", name: "Interfaces", purpose: "How people and other systems reach the agent: the console server and its API, the command line, WhatsApp, Teams.", where: "interfaces/" },

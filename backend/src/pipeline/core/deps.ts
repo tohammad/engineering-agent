@@ -37,6 +37,8 @@ export interface OrchestratorDeps {
   history?: RunHistoryStore;
   /** The shared test data catalogue. */
   scenarios?: import("../scenarios/types.js").ScenarioStore;
+  /** Publishes delivery receipts. Defaults to Hedera, with the settings in agent.yaml. Tests supply a fake. */
+  ledger?: import("../../connectors/ledger/types.js").LedgerWriter;
   log?: (message: string) => void;
 }
 

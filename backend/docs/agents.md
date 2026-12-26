@@ -341,6 +341,7 @@ Code: `connectors/engines/recording.ts`, `platform/usage/store.ts`
 | Jenkins | Builds and deploys a branch to an environment, and waits for the result. | Jenkins' HTTP API with the credentials in the environment. |
 | Datadog and CloudWatch Logs | Evidence for bug investigation. | Datadog over its REST API; CloudWatch through the AWS SDK, loaded on demand. |
 | AWS (read-only inspector) | Live Cognito user pool and app client settings, and CloudTrail events, as evidence for stories and bugs that talk about them. | The orchestrator calls an allowlist of Describe, List and Lookup operations through the AWS SDK, loaded on demand, with each environment's own read-only key. The agent gets a masked summary and never holds the keys. |
+| Hedera (delivery receipts) | Lets someone outside the company check that the record of a finished run was not changed. Off unless agent.yaml turns it on. | Only a fingerprint of the receipt is published, to a Hedera Consensus Service topic, through the Hedera SDK loaded on demand. Verifying reads the public mirror node over HTTP. The agent never holds the key. |
 | WhatsApp and Microsoft Teams | Alerts, a morning summary, and commands from an allowed person. | Meta's Graph API for WhatsApp (voice notes can be transcribed with OpenAI, only when configured) and the Bot Framework for Teams, with the token verified by this code. |
 | Single sign-on | Who may open the console. | SAML, through @node-saml/node-saml; otherwise an access token. |
 | History, usage and settings stores | Where run history, usage and people's settings are kept. | Files by default; MongoDB or PostgreSQL when configured, with the driver loaded on demand. |
@@ -360,6 +361,7 @@ Code: `connectors/engines/recording.ts`, `platform/usage/store.ts`
 | `@aws-sdk/client-cloudwatch-logs` | backend | on demand | on demand | CloudWatch Logs as a log source for bug investigation. |
 | `@aws-sdk/client-codecommit` | backend | on demand | on demand | AWS CodeCommit as the source control provider. |
 | `@aws-sdk/client-cognito-identity-provider` | backend | on demand | on demand | Reads Cognito user pools and app clients for the read-only AWS inspector. |
+| `@hiero-ledger/sdk` | backend | on demand | on demand | Publishes delivery receipts to a Hedera topic, when receipts are on. |
 | `mongodb` | backend | on demand | on demand | MongoDB for history, usage and settings, and for the Data guide's read-only queries. Installed only where used. |
 | `pg` | backend | on demand | on demand | PostgreSQL for history, usage and settings. Installed only where used. |
 | `@types/node` | backend | build | ^22.15.21 | Type definitions for Node.js. |

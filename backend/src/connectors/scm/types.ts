@@ -46,6 +46,8 @@ export interface PullRequestDetails {
   state: "open" | "merged" | "closed";
   source: string;
   destination: string;
+  /** The last commit on the source branch. */
+  headCommit?: string;
   url: string;
   files: Array<{ path: string; status: ChangedFileStatus; additions: number; deletions: number }>;
   /** Unified diff of the whole pull request. */

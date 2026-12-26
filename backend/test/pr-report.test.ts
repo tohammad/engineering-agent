@@ -218,12 +218,12 @@ test("Bitbucket gives the files, the diff, and the discussion of a pull request"
     ["/pullrequests/42/diffstat?page=2", () => ({ values: [{ status: "removed", lines_added: 0, lines_removed: 5, old: { path: "src/old.ts" } }] })],
     ["/pullrequests/42/diff", () => diff],
     ["/pullrequests/42/comments", () => ({ values: [{ content: { raw: "Why?" }, user: { display_name: "Bob" }, inline: { path: "src/a.ts", to: 3 } }, { deleted: true, content: { raw: "gone" } }] })],
-    ["/pullrequests/42", () => ({ title: "T", description: "D", author: { display_name: "Ada" }, state: "OPEN", source: { branch: { name: "K-1" } }, destination: { branch: { name: "master" } }, links: { html: { href: "https://bitbucket.org/ws/api/pull-requests/42" } } })],
+    ["/pullrequests/42", () => ({ title: "T", description: "D", author: { display_name: "Ada" }, state: "OPEN", source: { branch: { name: "K-1" }, commit: { hash: "c1" } }, destination: { branch: { name: "master" } }, links: { html: { href: "https://bitbucket.org/ws/api/pull-requests/42" } } })],
   ]);
   try {
     const scm = createBitbucket({ provider: "bitbucket", namespace: "ws" }, { BITBUCKET_EMAIL: "a@b.c", BITBUCKET_API_TOKEN: "t" });
     const details = await scm.pullRequestDetails!("api", "42");
-    assert.deepEqual([details.title, details.author, details.state, details.source, details.destination], ["T", "Ada", "open", "K-1", "master"]);
+    assert.deepEqual([details.title, details.author, details.state, details.source, details.destination, details.headCommit], ["T", "Ada", "open", "K-1", "master", "c1"]);
     assert.deepEqual(details.files, [{ path: "src/a.ts", status: "modified", additions: 2, deletions: 1 }, { path: "src/old.ts", status: "deleted", additions: 0, deletions: 5 }]);
     assert.equal(details.diff, diff);
     assert.deepEqual(details.comments, [{ author: "Bob", text: "Why?", path: "src/a.ts", line: 3 }]);
@@ -239,12 +239,12 @@ test("GitHub gives the diff from the diff media type, plus files and both kinds 
     ["/pulls/5/files", () => [{ filename: "a.go", status: "added", additions: 4, deletions: 0 }]],
     ["/pulls/5/comments", () => [{ user: { login: "bob" }, body: "inline", path: "a.go", line: 2 }]],
     ["/issues/5/comments", () => [{ user: { login: "amy" }, body: "general" }]],
-    ["/pulls/5", (_url, init) => ((init.headers as Record<string, string>).Accept === "application/vnd.github.v3.diff" ? diff : { title: "T", body: "B", user: { login: "ada" }, state: "closed", merged: true, head: { ref: "f" }, base: { ref: "main" }, html_url: "https://github.com/o/r/pull/5" })],
+    ["/pulls/5", (_url, init) => ((init.headers as Record<string, string>).Accept === "application/vnd.github.v3.diff" ? diff : { title: "T", body: "B", user: { login: "ada" }, state: "closed", merged: true, head: { ref: "f", sha: "c1" }, base: { ref: "main" }, html_url: "https://github.com/o/r/pull/5" })],
   ]);
   try {
     const scm = createGitHub({ provider: "github", namespace: "o" }, { GITHUB_TOKEN: "t" });
     const details = await scm.pullRequestDetails!("r", "5");
-    assert.deepEqual([details.state, details.source, details.destination, details.diff], ["merged", "f", "main", diff]);
+    assert.deepEqual([details.state, details.source, details.destination, details.diff, details.headCommit], ["merged", "f", "main", diff, "c1"]);
     assert.deepEqual(details.files, [{ path: "a.go", status: "added", additions: 4, deletions: 0 }]);
     assert.deepEqual(details.comments.map((comment) => comment.text), ["general", "inline"]);
     await scm.commentOnPullRequest!("https://github.com/o/r/pull/5", "report");
@@ -258,11 +258,12 @@ test("GitLab builds a git diff from the changes, and counts lines", async () => 
   const http = stubFetch([
     ["/merge_requests/3/changes", () => ({ changes: [{ old_path: "a.py", new_path: "a.py", diff: "@@ -1 +1,2 @@\n-x\n+y\n+z\n" }, { old_path: "n.py", new_path: "n.py", new_file: true, diff: "@@ -0,0 +1 @@\n+new\n" }] })],
     ["/merge_requests/3/notes", () => [{ system: true, body: "assigned" }, { author: { name: "Bob" }, body: "note", position: { new_path: "a.py", new_line: 2 } }]],
-    ["/merge_requests/3", () => ({ title: "T", description: "D", author: { name: "Ada" }, state: "opened", source_branch: "f", target_branch: "main", web_url: "https://gitlab.com/g/r/-/merge_requests/3" })],
+    ["/merge_requests/3", () => ({ title: "T", description: "D", author: { name: "Ada" }, state: "opened", sha: "c1", source_branch: "f", target_branch: "main", web_url: "https://gitlab.com/g/r/-/merge_requests/3" })],
   ]);
   try {
     const scm = createGitLab({ provider: "gitlab", namespace: "g" }, { GITLAB_TOKEN: "t" });
     const details = await scm.pullRequestDetails!("r", "3");
+    assert.equal(details.headCommit, "c1");
     assert.deepEqual(details.files, [{ path: "a.py", status: "modified", additions: 2, deletions: 1 }, { path: "n.py", status: "added", additions: 1, deletions: 0 }]);
     assert.match(details.diff, /^diff --git a\/a\.py b\/a\.py\n--- a\/a\.py\n\+\+\+ b\/a\.py\n@@ -1 \+1,2 @@/);
     assert.match(details.diff, /new file mode 100644\n--- \/dev\/null\n\+\+\+ b\/n\.py/);
@@ -303,6 +304,7 @@ test("CodeCommit reads the differences between the merge base and the source and
   const scm = createCodeCommit({ provider: "codecommit", namespace: "", region: "eu-west-1" }, {}, async () => sdk);
   const details = await scm.pullRequestDetails!("billing", "9");
   assert.equal(details.author, "ada");
+  assert.equal(details.headCommit, "s1");
   assert.deepEqual([details.source, details.destination, details.state], ["f", "main", "open"]);
   assert.equal(sent.find((item) => item.name === "GetDifferences")?.input.beforeCommitSpecifier, "m1", "the merge base, not the destination tip");
   assert.deepEqual(details.files, [{ path: "a.txt", status: "modified", additions: 1, deletions: 0 }, { path: "new.txt", status: "added", additions: 1, deletions: 0 }]);

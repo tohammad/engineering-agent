@@ -99,6 +99,7 @@ export function createBitbucket(settings: ScmSettings, env: NodeJS.ProcessEnv = 
       state: pr.json.state === "MERGED" ? "merged" : pr.json.state === "OPEN" ? "open" : "closed",
       source: String(pr.json.source?.branch?.name ?? ""),
       destination: String(pr.json.destination?.branch?.name ?? ""),
+      headCommit: pr.json.source?.commit?.hash,
       url: String(pr.json.links?.html?.href ?? ""),
       files: stat.map((item) => ({
         path: String(item.new?.path ?? item.old?.path ?? ""),

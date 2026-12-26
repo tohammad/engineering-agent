@@ -509,6 +509,10 @@ At closeout the run writes `<outputs.releases>/<KEY>/RELEASE_<KEY>.md`, even whe
 
 With comments on, a plain-text summary goes on the story and the full report on each pull request. The risk advice is a recommendation. Nothing here rolls a deployment back by itself.
 
+## Delivery receipts
+
+Off unless `receipts.enabled` is true in `agent.yaml`. When a run with a pull request finishes, `pipeline/receipts/` writes a receipt of its approvals, commits, tests, review and documents next to the release report, and publishes the receipt's fingerprint to a Hedera topic. See [delivery-receipts.md](delivery-receipts.md).
+
 ## How the code is divided
 
 ```text
@@ -522,6 +526,7 @@ stages/index.ts        executeStage: one stage name to one role
 stages/stage.ts        runAgentStage: the flow every agent stage shares (prompt, run, report, save, comment)
 stages/agent.ts        starting, resuming, and following an agent session
 evidence/              criteria, the evidence graph, risk, and the release report. Pure functions of the run state.
+receipts/              the delivery receipt, publishing its fingerprint, and verifying one
 grooming/              the readiness checklist, the groomer's prompt, and the verdict
 delivery/verify.ts     health checks after a deploy
 delivery/self-heal.ts  build failure classification and the repair prompt
