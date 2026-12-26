@@ -14,7 +14,7 @@ import { scanInput } from "../../platform/security/enforce.js";
 import { describeFindings } from "../../platform/security/secrets.js";
 import { refusesSecrets } from "../../platform/security/settings.js";
 import { IntakeSettings } from "./settings.js";
-import { IntakeState, IntakeStore } from "./store.js";
+import { IntakeEntry, IntakeState, IntakeStore } from "./store.js";
 import { currentActor, isIsolated, runAs, type Actor } from "../../platform/usercredentials/actor.js";
 
 export type IntakeTracker = Pick<IssueTracker, "getStory" | "getStatus" | "findByStatus" | "addComment" | "transitionTo"> & Partial<Pick<IssueTracker, "downloadAttachment" | "findByLabel" | "rewriteIssue" | "removeLabel" | "addLabel" | "setFields" | "addRichComment" | "fieldOptions" | "findByComment">>;
@@ -35,6 +35,11 @@ export interface IntakeDeps {
   /** Command-line flags to run options, such as parseArgs with the issue key pattern. */
   parseOptions: (args: string[]) => CliOptions;
   startRun: (options: CliOptions) => Promise<StartedRun>;
+  /**
+   * Runs the continuation of a story that was going when the server stopped as the person who started it. At startup nobody is signed in, and
+   * with single sign-on the server's own identity has no keys, so without this the story cannot even be read and stays stopped.
+   */
+  recoverAs?: <T>(key: string, entry: IntakeEntry, work: () => Promise<T>) => Promise<T>;
   /** Where files attached to a story are saved for the run to read. Without it they are not downloaded. */
   attachmentsDir?: string;
   store: IntakeStore;
@@ -334,7 +339,8 @@ export class Intake {
       if (isRefine) this.refining += 1;
       else if (isStories) this.planning += 1;
       else this.running += 1;
-      void (entry.mode === "groom" ? this.groomOnly(app, key) : isRefine ? this.refineOnly(app, key) : isStories ? this.storiesOnly(app, key, "") : this.begin(app, key, true))
+      const work = () => (entry.mode === "groom" ? this.groomOnly(app, key) : isRefine ? this.refineOnly(app, key) : isStories ? this.storiesOnly(app, key, "") : this.begin(app, key, true));
+      void (this.deps.recoverAs ? this.deps.recoverAs(key, entry, work) : work())
         .catch((error) => this.deps.log(`Intake: ${key}: ${message(error)}`))
         .finally(() => {
           if (isRefine) this.refining -= 1;

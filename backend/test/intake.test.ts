@@ -49,7 +49,7 @@ interface Calls {
 }
 
 /** A tracker with a status per story, and a run starter whose outcomes the test settles by hand. */
-function harness(inTrigger: string[], overrides: { status?: string; description?: string; labels?: string[]; fields?: Record<string, string>; missingFields?: string[]; requireTarget?: boolean; appPolicy?: Record<string, unknown>; settings?: Partial<typeof settings>; startRun?: (options: CliOptions) => Promise<StartedRun>; startFrom?: (key: string) => string | undefined } = {}) {
+function harness(inTrigger: string[], overrides: { status?: string; description?: string; labels?: string[]; fields?: Record<string, string>; missingFields?: string[]; requireTarget?: boolean; appPolicy?: Record<string, unknown>; settings?: Partial<typeof settings>; startRun?: (options: CliOptions) => Promise<StartedRun>; startFrom?: (key: string) => string | undefined; recoverAs?: <T>(key: string, entry: IntakeEntry, work: () => Promise<T>) => Promise<T> } = {}) {
   const calls: Calls = { comments: [], moves: [], started: [] };
   const trigger = new Set(inTrigger);
   const settle: Array<(outcome: RunOutcome) => void> = [];
@@ -76,6 +76,7 @@ function harness(inTrigger: string[], overrides: { status?: string; description?
     }),
     store,
     ...(overrides.startFrom ? { startFrom: overrides.startFrom } : {}),
+    ...(overrides.recoverAs ? { recoverAs: overrides.recoverAs } : {}),
     log: (line) => logs.push(line),
     productName: "Engineering Agent",
   });
@@ -225,6 +226,17 @@ test("runs that were going when the server stopped continue without a second pic
   assert.equal(calls.started.length, 1);
   assert.equal(calls.comments.length, 0);
   assert.equal(calls.moves.length, 0);
+  intake.stop();
+});
+
+test("a run that was going when the server stopped continues as its owner", async () => {
+  const recovered: string[] = [];
+  const { intake, calls, store } = harness([], { recoverAs: async (key, entry, work) => { recovered.push(`${key}:${entry.runId}`); return work(); } });
+  store.set("ACME-1", { state: "running", runId: "ACME-1", applicationId: acme.id, updatedAt: new Date().toISOString() });
+  intake.start();
+  await tick();
+  assert.deepEqual(recovered, ["ACME-1:ACME-1"]);
+  assert.equal(calls.started.length, 1);
   intake.stop();
 });
 
