@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { hederaReader } from "../src/connectors/ledger/hedera.js";
+import { hederaReader, parseKey } from "../src/connectors/ledger/hedera.js";
 import type { LedgerReader } from "../src/connectors/ledger/types.js";
 import type { ScmProvider } from "../src/connectors/scm/types.js";
 import { parseArgs } from "../src/interfaces/cli/args.js";
@@ -143,6 +143,14 @@ test("settings are only checked when receipts are on", () => {
   assert.throws(() => normalizeReceipts({ ...raw, enabled: true, operator_id: "me" }, []), /operator_id/);
   assert.throws(() => normalizeReceipts({ ...raw, enabled: true, applications: ["typo"] }, ["acme"]), /typo/);
   assert.throws(() => normalizeReceipts({ network: "othernet" }, []), /network/);
+});
+
+test("the key is accepted as hex or DER, and a bad one is refused without repeating it", async (t) => {
+  const sdk = await import("@hiero-ledger/sdk").catch(() => undefined);
+  if (!sdk) return t.skip("the optional SDK is not installed");
+  const key = sdk.PrivateKey.generateECDSA();
+  for (const text of [key.toStringRaw(), `0x${key.toStringRaw()}`, key.toStringDer()]) assert.equal(parseKey(sdk, text, "KEY").publicKey.toStringRaw(), key.publicKey.toStringRaw());
+  assert.throws(() => parseKey(sdk, "0xabc", "KEY"), (error: Error) => /KEY is not a private key/.test(error.message) && !error.message.includes("0xabc"));
 });
 
 test("the Hedera reader decodes a mirror node message, and the key never reaches the agent or the tests", async () => {

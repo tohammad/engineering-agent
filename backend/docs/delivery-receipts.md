@@ -118,13 +118,13 @@ It does not prove that:
 
 You need a Hedera account. A testnet account is free from the [Hedera portal](https://portal.hedera.com). Use an account made only for this, with a small balance.
 
-1. In `backend/.env`, set the account and its **DER encoded** private key, and leave receipts off for now:
+1. In `backend/.env`, set the account and its private key (hex or DER encoded; an ED25519 account needs the DER one), and leave receipts off for now:
 
    ```bash
    RECEIPTS_ENABLED=false
    HEDERA_NETWORK=testnet
    HEDERA_OPERATOR_ID=0.0.12345
-   HEDERA_OPERATOR_KEY=302e...
+   HEDERA_OPERATOR_KEY=0x...
    ```
 
 2. Check that `agent.yaml` has the `receipts` section. The starter configuration reads these variables; an older configuration folder needs it added:

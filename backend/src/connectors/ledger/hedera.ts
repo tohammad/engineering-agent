@@ -44,6 +44,16 @@ export function createHederaTopic(settings: ReceiptSettings, env: NodeJS.Process
   });
 }
 
+/** The portal shows an ECDSA key as hex and as DER. The SDK's DER reader takes the hex one for another kind of key without an error. */
+export function parseKey(sdk: Pick<typeof import("@hiero-ledger/sdk"), "PrivateKey">, secret: string, name: string): PrivateKey {
+  try {
+    return /^(0x)?[0-9a-f]{64}$/i.test(secret) ? sdk.PrivateKey.fromStringECDSA(secret) : sdk.PrivateKey.fromStringDer(secret);
+  } catch {
+    // The SDK's own message is not passed on, because it can repeat the key.
+    throw new Error(`${name} is not a private key. Copy the hex or the DER encoded private key of an ECDSA account from the Hedera portal.`);
+  }
+}
+
 /** Loads the SDK only when something is published, so an installation without receipts never needs it. */
 async function withClient<T>(settings: ReceiptSettings, env: NodeJS.ProcessEnv, work: (sdk: typeof import("@hiero-ledger/sdk"), client: Client, key: PrivateKey) => Promise<T>): Promise<T> {
   const secret = env[settings.operatorKeyEnv]?.trim();
@@ -51,13 +61,7 @@ async function withClient<T>(settings: ReceiptSettings, env: NodeJS.ProcessEnv, 
   const sdk = await import("@hiero-ledger/sdk").catch(() => {
     throw new Error("Receipts need the Hedera SDK. Run npm install @hiero-ledger/sdk in backend/.");
   });
-  let key: PrivateKey;
-  try {
-    key = sdk.PrivateKey.fromStringDer(secret);
-  } catch {
-    // The SDK's own message is not passed on, because it can repeat the key.
-    throw new Error(`${settings.operatorKeyEnv} is not a DER encoded private key. Copy the "DER Encoded Private Key" from the Hedera portal.`);
-  }
+  const key = parseKey(sdk, secret, settings.operatorKeyEnv);
   const client = sdk.Client.forName(settings.network).setOperator(settings.operatorId, key).setRequestTimeout(timeoutMs);
   try {
     return await work(sdk, client, key);

@@ -62,7 +62,7 @@ receipts:
   network: ${HEDERA_NETWORK:-testnet}
   # npm run receipt -- create-topic makes this, once operator_id and the key are set.
   topic_id: ${HEDERA_TOPIC_ID:-}
-  # The Hedera account that pays, and the variable in backend/.env with its DER encoded private key.
+  # The Hedera account that pays, and the variable in backend/.env with its private key.
   operator_id: ${HEDERA_OPERATOR_ID:-}
   operator_key_env: HEDERA_OPERATOR_KEY
 
