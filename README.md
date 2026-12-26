@@ -65,6 +65,7 @@ Every stage writes its output to the ticket and to a document you can read, so t
 | ⏱️ **Runs on its own** | Picks up stories from a Jira status or label, follows a schedule with quiet hours, and runs several stories at once through a bounded work queue. |
 | 🛡️ **Policy per application** | Ticket formats, review strictness, masking rules, security checks and UI-audit rules live in each application's config, not in the code. |
 | 🧾 **Verifiable delivery receipts (optional)** | Publishes a fingerprint of each finished run's record to Hedera, so a client or auditor can check who approved it, what was tested and which commits it produced. Off by default. |
+| 🪙 **Bug bounty escrow (optional)** | A separate smart contract for Hedera that holds a reward for fixing an issue until the maintainer releases it or the deadline returns it. The agent does not need it. |
 | 💰 **Cost awareness** | Run profiles (fast, controlled, full QA) trade tokens for care. Token use, limits and quota warnings show in the console. |
 | 🔐 **Team-ready** | SAML (Microsoft) and Google sign-in, an admin role, per-user credentials, owner isolation and an audit trail. |
 | 🗣️ **Voice and chat** | Talk to the console, or drive runs from Teams and WhatsApp with signed, allowlisted messaging. |
@@ -186,6 +187,7 @@ workspace/
 | [backend/docs/agents.md](backend/docs/agents.md) | Every agent: what starts it, what it reads, what it may change, its guardrails |
 | [backend/docs/writing-stories.md](backend/docs/writing-stories.md) | Writing stories the agent can implement well |
 | [backend/docs/delivery-receipts.md](backend/docs/delivery-receipts.md) | Delivery receipts: business value, use cases, architecture, setup and limits |
+| [contracts/README.md](contracts/README.md) | The optional bug bounty escrow: why, how it works, who has to trust whom |
 | [ui/README.md](ui/README.md) | The console |
 
 ## By the numbers

@@ -1,0 +1,26 @@
+{
+  "name": "engineering-agent-contracts",
+  "private": true,
+  "type": "module",
+  "description": "Optional bug bounty escrow for Hedera and other EVM networks. The engineering agent does not need it.",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "build": "node node_modules/@foundry-rs/forge/bin.mjs build",
+    "test": "node node_modules/@foundry-rs/forge/bin.mjs test && tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "bounty": "tsx scripts/bounty.ts"
+  },
+  "dependencies": {
+    "ethers": "^6.18.0"
+  },
+  "devDependencies": {
+    "@foundry-rs/anvil": "^1.7.1",
+    "@foundry-rs/forge": "^1.7.1",
+    "@types/node": "^22.15.21",
+    "forge-std": "github:foundry-rs/forge-std#v1.9.7",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}

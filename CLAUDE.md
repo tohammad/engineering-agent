@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An orchestrator that takes a Jira story (or a requirement it drafts into a story) through impact analysis, implementation, developer testing, integration testing (Playwright and CLI suites) and pull requests, using a Cursor or Claude Agent SDK session for the engineering work. It contains **no product-specific content**: products, repositories, project keys, templates and design systems live in an external installation folder named by `AGENT_CONFIG_DIR` in `backend/.env`. Rule of thumb: if it names a product, repo, project key, database, colour or person, it does not belong in this repo.
 
-Two packages, each with its own `package.json`: `backend/` (orchestrator, CLI, HTTP API; TypeScript run with `tsx`, Node >= 20, ESM) and `ui/` (React 19 + Vite + Tailwind 4 console served by the backend).
+Two packages, each with its own `package.json`: `backend/` (orchestrator, CLI, HTTP API; TypeScript run with `tsx`, Node >= 20, ESM) and `ui/` (React 19 + Vite + Tailwind 4 console served by the backend). `contracts/` is a third, optional package: the bug bounty escrow (Solidity, Foundry). Nothing in the other two uses it; see `contracts/README.md`.
 
 ## Commands
 
