@@ -50,7 +50,7 @@ async function main() {
   }
   if (command === "create-topic") {
     const topicId = await createHederaTopic(receipts);
-    console.log(`Created ${topicId} on Hedera ${receipts.network}. Put it in agent.yaml as receipts.topic_id, and give it to whoever will verify your receipts.`);
+    console.log(`Created ${topicId} on Hedera ${receipts.network}. Put it in backend/.env as HEDERA_TOPIC_ID (receipts.topic_id in agent.yaml), and give it to whoever will verify your receipts.`);
     return;
   }
   throw new Error(usage);

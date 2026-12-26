@@ -55,15 +55,15 @@ history:
 # tested, reviewed and committed is saved, and its fingerprint is published to a Hedera topic, so someone outside the company can
 # check it was not changed. Nothing readable is published. Off by default: nothing is made or sent.
 receipts:
-  enabled: false
+  enabled: ${RECEIPTS_ENABLED:-false}
   # Application ids that get receipts. Empty is every application.
   applications: []
   # testnet is free and for trying it out. Use mainnet for receipts that must last.
-  network: testnet
+  network: ${HEDERA_NETWORK:-testnet}
   # npm run receipt -- create-topic makes this, once operator_id and the key are set.
-  topic_id: ""
+  topic_id: ${HEDERA_TOPIC_ID:-}
   # The Hedera account that pays, and the variable in backend/.env with its DER encoded private key.
-  operator_id: ""
+  operator_id: ${HEDERA_OPERATOR_ID:-}
   operator_key_env: HEDERA_OPERATOR_KEY
 
 server:

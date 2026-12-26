@@ -118,19 +118,24 @@ It does not prove that:
 
 You need a Hedera account. A testnet account is free from the [Hedera portal](https://portal.hedera.com). Use an account made only for this, with a small balance.
 
-1. In `backend/.env`, set the account's **DER encoded** private key:
+1. In `backend/.env`, set the account and its **DER encoded** private key, and leave receipts off for now:
 
    ```bash
+   RECEIPTS_ENABLED=false
+   HEDERA_NETWORK=testnet
+   HEDERA_OPERATOR_ID=0.0.12345
    HEDERA_OPERATOR_KEY=302e...
    ```
 
-2. In `agent.yaml`, name the account and leave receipts off for now:
+2. Check that `agent.yaml` has the `receipts` section. The starter configuration reads these variables; an older configuration folder needs it added:
 
    ```yaml
    receipts:
-     enabled: false
-     network: testnet
-     operator_id: 0.0.12345
+     enabled: ${RECEIPTS_ENABLED:-false}
+     applications: []          # or only some: [storefront]
+     network: ${HEDERA_NETWORK:-testnet}
+     topic_id: ${HEDERA_TOPIC_ID:-}
+     operator_id: ${HEDERA_OPERATOR_ID:-}
    ```
 
 3. Create the topic, once:
@@ -139,16 +144,7 @@ You need a Hedera account. A testnet account is free from the [Hedera portal](ht
    npm run receipt -- create-topic
    ```
 
-4. Put the topic in `agent.yaml` and turn receipts on, then restart `npm run agent:listen`:
-
-   ```yaml
-   receipts:
-     enabled: true
-     applications: []          # or only some: [storefront]
-     network: testnet
-     topic_id: 0.0.67890
-     operator_id: 0.0.12345
-   ```
+4. Put the topic in `backend/.env` as `HEDERA_TOPIC_ID`, set `RECEIPTS_ENABLED=true`, and restart `npm run agent:listen`.
 
 5. Tell the people who will verify your receipts which network and topic are yours, somewhere they already trust, such as the contract or your website.
 
@@ -163,7 +159,7 @@ You need a Hedera account. A testnet account is free from the [Hedera portal](ht
 
 **Testnet is for trying it out.** It can be reset, and its receipts can then no longer be verified. Use mainnet for receipts that must last.
 
-To turn it off, set `enabled: false`. Receipts already published can still be verified.
+To turn it off, set `RECEIPTS_ENABLED=false`. Receipts already published can still be verified.
 
 ## Verifying a receipt
 

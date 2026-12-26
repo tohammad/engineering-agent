@@ -58,6 +58,7 @@ async function finishedRun(receipts: ReceiptSettings, ledger: { publish: (text: 
 
 test("receipts are off in the shipped configuration, and a run then makes and publishes nothing", async () => {
   assert.equal(shippedConfig().receipts.enabled, false);
+  assert.deepEqual(shippedConfig({ RECEIPTS_ENABLED: "true", HEDERA_TOPIC_ID: "0.0.500", HEDERA_OPERATOR_ID: "0.0.100" }).receipts, on);
   const ledger = memoryLedger();
   for (const settings of [{ ...on, enabled: false }, { ...on, applications: ["another-app"] }]) {
     const { state, cleanup } = await finishedRun(settings, ledger);
