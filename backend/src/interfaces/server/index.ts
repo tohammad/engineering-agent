@@ -528,6 +528,11 @@ const intake = config.intake.enabled
         const accepted = await acceptRuns({ ...options, ...(actingFor?.isolated ? { startedBy: actingFor.userId } : {}) }, { fromIntake: true });
         return { id: accepted.ids[0], outcome: accepted.outcomes[0] };
       },
+      // A story that was going when the server stopped continues as the person who started it: their saved run names them.
+      recoverAs: async (key, entry, work) => {
+        const owner = stateForResume(config.paths.stateDir, entry.runId ?? key)?.launch?.startedBy;
+        return runAs(auth.enabled && owner ? await actorOf({ id: owner, name: owner, via: "sso", admin: false }) : undefined, work);
+      },
       attachmentsDir: config.paths.outputs.attachments,
       store: intakeStore,
       // A story an epic run stacked on the one before it starts from that story's branch; its pull request still goes to the Target branch.
