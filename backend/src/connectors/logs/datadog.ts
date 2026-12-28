@@ -1,7 +1,7 @@
 import { ApplicationLogs, LogEnvironmentName } from "../../types.js";
 import { resolveServices, LogHit, LogSearch, LogSearchResult } from "./cloudwatch.js";
 import { assertCodes, describeLine, matchesCodes } from "./group.js";
-import { classifyLog, LogView, matchesView } from "./signals.js";
+import { classifyLog, LogView, matchesView, securityQueryTerms } from "./signals.js";
 import { environmentHasSources } from "./settings.js";
 
 const pageLimit = 100;
@@ -34,11 +34,12 @@ export interface DatadogApi {
 const quote = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 /** The Datadog query for a view. Errors and warnings use the log status; the others are text searches. */
-export function datadogViewQuery(view: LogView): string {
+export function datadogViewQuery(view: LogView, securityTerms: string[] = []): string {
   if (view === "error") return "status:(error OR critical OR alert OR emergency)";
   if (view === "warn") return "status:(warn OR warning)";
   if (view === "memory") return '("out of memory" OR OOMKilled OR "heap out of memory" OR "cannot allocate memory")';
   if (view === "gateway_timeout") return '("gateway timeout" OR "upstream timed out" OR 504)';
+  if (view === "security") return `(${securityQueryTerms(securityTerms).map((term) => quote(term)).join(" OR ")})`;
   return "";
 }
 
@@ -61,7 +62,7 @@ export function datadogQuery(logs: ApplicationLogs, search: LogSearch): string {
   const parts = [
     environment.query ? `(${environment.query})` : "",
     serviceClause(services.map((item) => item.match)),
-    datadogViewQuery(search.view),
+    datadogViewQuery(search.view, logs.securityTerms),
     search.text.trim() ? quote(search.text.trim()) : "",
     codeClause(assertCodes(search.codes)),
   ];
@@ -89,9 +90,9 @@ export async function searchDatadog(logs: ApplicationLogs, search: LogSearch, ap
       const message = String(attributes.message ?? "").slice(0, maxMessage);
       if (!message) continue;
       // The views that are text searches in the query are checked again here, so a loose match is not shown.
-      if ((search.view === "memory" || search.view === "gateway_timeout") && !matchesView(message, search.view)) continue;
+      if ((search.view === "memory" || search.view === "gateway_timeout" || search.view === "security") && !matchesView(message, search.view, logs.securityTerms)) continue;
       if (!matchesCodes(message, codes)) continue;
-      const classified = classifyLog(message);
+      const classified = classifyLog(message, logs.securityTerms);
       const status = String(attributes.status ?? "").toLowerCase();
       const level = /^(error|critical|alert|emergency)$/.test(status) ? "error" : /^warn/.test(status) ? "warn" : classified.level;
       const serviceName = String(attributes.service ?? "");

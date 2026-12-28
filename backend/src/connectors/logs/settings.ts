@@ -4,13 +4,34 @@ import yaml from "yaml";
 import { interpolate } from "../../platform/config/env.js";
 import { ApplicationLogs, LogEnvironmentName, LogEnvironmentSettings, LogProviderId, LogService } from "../../types.js";
 
-export const logEnvironments: LogEnvironmentName[] = ["dev", "uat", "prod"];
+/** The environments an application gets when its logs.yaml names none. */
+export const defaultLogEnvironments: LogEnvironmentName[] = ["dev", "uat", "prod"];
 
-export const logEnvironmentLabels: Record<LogEnvironmentName, string> = {
+/** Friendly names for the common ids. An id not listed here is title-cased, except known acronyms. */
+const knownEnvironmentLabels: Record<string, string> = {
   dev: "Dev",
   uat: "UAT",
   prod: "Prod",
+  qa: "QA",
+  sandbox: "Sandbox",
+  stage: "Stage",
+  staging: "Staging",
+  integration: "Integration",
 };
+
+/** The slot name shown for an environment: its own label, else a known label, else the id title-cased. */
+export function environmentLabel(id: LogEnvironmentName, settings?: LogEnvironmentSettings): string {
+  if (settings?.label) return settings.label;
+  if (knownEnvironmentLabels[id]) return knownEnvironmentLabels[id];
+  return id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+/** A safe environment id: a short slug of letters, numbers and dashes. */
+function assertEnvironmentId(id: string, source: string): string {
+  const clean = id.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(clean)) throw new Error(`${source} has an invalid environment id "${id}". Use letters, numbers and dashes.`);
+  return clean;
+}
 
 /** Reads applications/<id>/logs.yaml. Missing file means this application has no log search. */
 export function readApplicationLogs(dir: string | undefined, env: NodeJS.ProcessEnv = process.env): ApplicationLogs | undefined {
@@ -26,10 +47,17 @@ export function normalizeLogs(raw: RawLogs, source = "logs.yaml"): ApplicationLo
   if (provider !== "cloudwatch" && provider !== "datadog") {
     throw new Error(`${source} has provider "${raw.provider ?? ""}". Use cloudwatch or datadog.`);
   }
+  const rawEnvironments = raw.environments ?? {};
+  const names = Object.keys(rawEnvironments).length ? Object.keys(rawEnvironments) : defaultLogEnvironments;
   const environments = {} as ApplicationLogs["environments"];
-  for (const name of logEnvironments) {
-    environments[name] = normalizeEnvironment(raw.environments?.[name], `${source} environments.${name}`);
+  const environmentIds: LogEnvironmentName[] = [];
+  for (const rawName of names) {
+    const name = assertEnvironmentId(rawName, `${source} environments`);
+    if (environments[name]) throw new Error(`${source} lists the environment "${name}" more than once.`);
+    environments[name] = normalizeEnvironment(rawEnvironments[rawName], `${source} environments.${name}`);
+    environmentIds.push(name);
   }
+  const securityTerms = [...new Set((raw.security_terms ?? []).map((term) => String(term).trim()).filter(Boolean))].slice(0, 64);
   return {
     provider: provider as LogProviderId,
     region: String(raw.region ?? "").trim(),
@@ -44,11 +72,14 @@ export function normalizeLogs(raw: RawLogs, source = "logs.yaml"): ApplicationLo
         }
       : {}),
     environments,
+    environmentIds,
+    securityTerms,
     services: normalizeServices(raw.services, source),
   };
 }
 
-export function environmentHasSources(settings: LogEnvironmentSettings, provider: LogProviderId = "cloudwatch") {
+export function environmentHasSources(settings: LogEnvironmentSettings | undefined, provider: LogProviderId = "cloudwatch") {
+  if (!settings) return false;
   return provider === "datadog" ? Boolean(settings.query) : Boolean(settings.prefix) || settings.logGroups.length > 0;
 }
 
@@ -107,6 +138,7 @@ interface RawLogs {
   site?: string;
   api_key_env?: string;
   app_key_env?: string;
-  environments?: Partial<Record<LogEnvironmentName, RawEnvironment>>;
+  environments?: Record<string, RawEnvironment | undefined>;
+  security_terms?: string[];
   services?: RawService[];
 }

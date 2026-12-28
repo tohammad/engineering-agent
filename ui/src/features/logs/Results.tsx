@@ -33,6 +33,7 @@ export function LogResults({ result, now, onPickService }: { result: LogSearchRe
   const maxCount = Math.max(1, ...groups.map((group) => group.count));
   const services = useMemo(() => serviceRows(shown), [shown]);
   const errorCount = shown.filter((event) => event.level === "error").length;
+  const securityCount = shown.filter((event) => event.signals.includes("security")).length;
   const share = shown.length === 0 ? 0 : Math.round((errorCount / shown.length) * 100);
   const filtering = text.trim() !== "" || codes.length > 0 || bucket !== null;
   const focus = hover ?? bucket;
@@ -82,11 +83,20 @@ export function LogResults({ result, now, onPickService }: { result: LogSearchRe
           ) : null}
         </div>
 
+        {securityCount > 0 ? (
+          <p role="alert" className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800 ring-1 ring-red-300 ring-inset dark:bg-red-950/50 dark:text-red-200 dark:ring-red-800">
+            <span aria-hidden className="mt-0.5 shrink-0 text-base leading-none">⚠</span>
+            <span>
+              {securityCount} {securityCount === 1 ? "line looks" : "lines look"} like a possible attack (authorization denial, forged identity header, injection or traversal probe, or an application indicator). They are tagged <span className="rounded bg-red-100 px-1 font-mono text-xs dark:bg-red-900/60">Security</span> below. Switch the Show filter to Security for a focused search.
+            </span>
+          </p>
+        ) : null}
+
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Lines in view" value={String(shown.length)} />
           <Stat label="Distinct failures" value={String(groups.length)} />
           <Stat label="Services" value={String(services.length)} />
-          <Stat label="Error share" value={`${share}%`} />
+          {securityCount > 0 ? <Stat label="Security" value={String(securityCount)} tone="alert" /> : <Stat label="Error share" value={`${share}%`} />}
         </div>
 
         {result.events.length === 0 ? (
@@ -174,11 +184,11 @@ export function LogResults({ result, now, onPickService }: { result: LogSearchRe
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "alert" }) {
   return (
-    <div className="rounded-lg bg-subtle px-3 py-2">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-faint">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold tabular-nums text-ink">{value}</p>
+    <div className={cx("rounded-lg px-3 py-2", tone === "alert" ? "bg-red-50 ring-1 ring-red-300 ring-inset dark:bg-red-950/50 dark:ring-red-800" : "bg-subtle")}>
+      <p className={cx("text-[11px] font-medium uppercase tracking-wide", tone === "alert" ? "text-red-700 dark:text-red-300" : "text-faint")}>{label}</p>
+      <p className={cx("mt-0.5 text-lg font-semibold tabular-nums", tone === "alert" ? "text-red-800 dark:text-red-200" : "text-ink")}>{value}</p>
     </div>
   );
 }
@@ -319,9 +329,10 @@ function GroupCard({
 }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? group.events : group.events.slice(0, 8);
-  const bar = group.level === "error" ? "bg-red-500" : group.level === "warn" ? "bg-amber-400" : "bg-slate-400";
+  const hasSecurity = group.signals.includes("security");
+  const bar = hasSecurity ? "bg-red-600" : group.level === "error" ? "bg-red-500" : group.level === "warn" ? "bg-amber-400" : "bg-slate-400";
   return (
-    <li className="px-5 py-4 sm:px-6">
+    <li className={cx("px-5 py-4 sm:px-6", hasSecurity && "bg-red-50/60 dark:bg-red-950/30")}>
       <div className="flex items-start gap-3">
         <div className="w-12 shrink-0 pt-0.5 text-center">
           <p className="text-lg font-semibold tabular-nums leading-none text-ink">{group.count}</p>
@@ -347,7 +358,7 @@ function GroupCard({
               )
             ))}
             {group.signals.map((signal) => (
-              <span key={signal} className="chip px-1.5 py-0 text-[10px]">{signalLabel(signal)}</span>
+              <span key={signal} className={cx("chip px-1.5 py-0 text-[10px]", signal === "security" && "bg-red-100 text-red-800 ring-1 ring-red-300 ring-inset dark:bg-red-900/60 dark:text-red-200 dark:ring-red-800")}>{signalLabel(signal)}</span>
             ))}
             <span className="text-[11px] text-faint" title={`${group.firstSeen} → ${group.lastSeen}`}>
               {formatAgo(group.lastSeen, now)} · first {formatAgo(group.firstSeen, now)}
@@ -379,8 +390,9 @@ function GroupCard({
 
 function LogRow({ event, now, open, terms, onToggle, onPickService }: { event: LogHit; now: number; open: boolean; terms: string[]; onToggle: () => void; onPickService: (id: string) => void }) {
   const time = event.timestamp.replace("T", " ").replace(/\.\d+Z$/, " UTC");
+  const hasSecurity = event.signals.includes("security");
   return (
-    <li className="flex items-start gap-3 px-3 py-2.5 hover:bg-subtle/60">
+    <li className={cx("flex items-start gap-3 px-3 py-2.5", hasSecurity ? "bg-red-50/70 hover:bg-red-50 dark:bg-red-950/30 dark:hover:bg-red-950/50" : "hover:bg-subtle/60")}>
       <button type="button" className={cx("mt-0.5 chip shrink-0 px-1.5 py-0 text-[10px] uppercase", levelClass(event.level))} aria-expanded={open} onClick={onToggle}>
         {event.level}
       </button>
@@ -402,7 +414,7 @@ function LogRow({ event, now, open, terms, onToggle, onPickService }: { event: L
             <span key={code} className="chip px-1.5 py-0 font-mono text-[10px]">{code}</span>
           ))}
           {event.signals.map((signal) => (
-            <span key={signal} className="chip px-1.5 py-0 text-[10px]">{signalLabel(signal)}</span>
+            <span key={signal} className={cx("chip px-1.5 py-0 text-[10px]", signal === "security" && "bg-red-100 text-red-800 ring-1 ring-red-300 ring-inset dark:bg-red-900/60 dark:text-red-200 dark:ring-red-800")}>{signalLabel(signal)}</span>
           ))}
         </div>
         <button type="button" className={cx("mt-1 block w-full text-start font-mono text-xs leading-relaxed text-ink", open ? "whitespace-pre-wrap break-words" : "line-clamp-2")} aria-expanded={open} onClick={onToggle}>

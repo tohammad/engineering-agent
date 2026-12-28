@@ -1,7 +1,7 @@
 /** A view of a log line. "all" keeps every line; the others keep lines that match that signal. */
-export type LogView = "all" | "error" | "warn" | "memory" | "gateway_timeout";
+export type LogView = "all" | "error" | "warn" | "memory" | "gateway_timeout" | "security";
 
-export const logViews: LogView[] = ["all", "error", "warn", "memory", "gateway_timeout"];
+export const logViews: LogView[] = ["all", "error", "warn", "memory", "gateway_timeout", "security"];
 
 export const logViewLabels: Record<LogView, string> = {
   all: "All",
@@ -9,10 +9,11 @@ export const logViewLabels: Record<LogView, string> = {
   warn: "Warnings",
   memory: "Memory",
   gateway_timeout: "Gateway timeout",
+  security: "Security",
 };
 
 export type LogLevel = "error" | "warn" | "info";
-export type LogSignal = "memory" | "gateway_timeout";
+export type LogSignal = "memory" | "gateway_timeout" | "security";
 
 const memoryPattern =
   /\b(out of memory|oom[\s-]?killed|oomkill|javascript heap|heap out of memory|allocation failed|cannot allocate memory|memory cgroup|reached heap limit|fatal error: invalid|container.*(killed|oom))\b|\boom\b/i;
@@ -23,20 +24,67 @@ const gatewayPattern =
 const errorPattern = /\b(ERROR|FATAL|PANIC|EXCEPTION|TRACEBACK)\b|"level"\s*:\s*"error"|\blevel=(?:error|fatal|panic)\b/i;
 const warnPattern = /\b(WARN|WARNING)\b|"level"\s*:\s*"warn(?:ing)?"|\blevel=warn(?:ing)?\b/i;
 
-export function classifyLog(message: string): { level: LogLevel; signals: LogSignal[] } {
+/**
+ * Lines that look like an attack or a failed authorization. Kept deliberately broad and product-neutral:
+ * authorization denials and "not authorized" codes, forged or spoofed gateway/consumer identity headers,
+ * and the usual injection and traversal probes (SQL, NoSQL operators, path traversal, cross-site script).
+ * An application adds its own indicators of compromise through securityTerms in its logs.yaml.
+ */
+const securityPattern = new RegExp(
+  [
+    "\\bnot\\s+authori[sz]ed\\b",
+    "\\b(unauthori[sz]ed|forbidden|access\\s+denied)\\b",
+    "\\b(invalid|forged|spoofed|tampered)\\s+(token|signature|consumer|header|credential)",
+    "\\bx-(consumer|authenticated|credential|forwarded)[-a-z]*\\b",
+    "\\bunion\\s+select\\b|\\bselect\\b.{0,40}\\bfrom\\b.{0,40}\\bwhere\\b",
+    "\\$where\\b|\\$ne\\b|\\$gt\\b|\\$regex\\b",
+    "\\.\\./\\.\\./|%2e%2e%2f|/etc/passwd",
+    "<script\\b|onerror\\s*=|javascript:",
+    "\\bSQL\\s*injection\\b|\\bbrute\\s*force\\b|\\brate\\s*limit(?:ed|ing)?\\b",
+  ].join("|"),
+  "i",
+);
+
+/** A line is a security signal if the built-in pattern matches, or if it contains one of the application's own terms. */
+function hasSecuritySignal(message: string, securityTerms: string[]): boolean {
+  if (securityPattern.test(message)) return true;
+  if (securityTerms.length === 0) return false;
+  const haystack = message.toLowerCase();
+  return securityTerms.some((term) => term && haystack.includes(term.toLowerCase()));
+}
+
+export function classifyLog(message: string, securityTerms: string[] = []): { level: LogLevel; signals: LogSignal[] } {
   const signals: LogSignal[] = [];
   if (memoryPattern.test(message)) signals.push("memory");
   if (gatewayPattern.test(message)) signals.push("gateway_timeout");
+  if (hasSecuritySignal(message, securityTerms)) signals.push("security");
   const level: LogLevel = errorPattern.test(message) ? "error" : warnPattern.test(message) ? "warn" : "info";
   return { level, signals };
 }
 
-export function matchesView(message: string, view: LogView) {
+export function matchesView(message: string, view: LogView, securityTerms: string[] = []) {
   if (view === "all") return true;
-  const classified = classifyLog(message);
+  const classified = classifyLog(message, securityTerms);
   if (view === "error") return classified.level === "error";
   if (view === "warn") return classified.level === "warn";
   return classified.signals.includes(view);
+}
+
+/** The phrases the Security view searches for: the built-in attack markers plus the application's own terms. */
+export function securityQueryTerms(securityTerms: string[] = []): string[] {
+  const builtin = [
+    "not authorized",
+    "not authorised",
+    "unauthorized",
+    "forbidden",
+    "access denied",
+    "SQL injection",
+    "union select",
+    "x-consumer-username",
+    "x-authenticated-userid",
+    "brute force",
+  ];
+  return [...new Set([...builtin, ...securityTerms.filter(Boolean)])];
 }
 
 /** One required term, or several optional terms so CloudWatch keeps a line that has any of them. */
@@ -61,7 +109,9 @@ export function cloudWatchFilterPattern(view: LogView, service?: string | string
           ? '?"OutOfMemory" ?"out of memory" ?"OOMKilled" ?"oom" ?"heap"'
           : view === "gateway_timeout"
             ? '?"Gateway Timeout" ?"gateway timeout" ?"504" ?"upstream timed out"'
-            : "";
+            : view === "security"
+              ? '?"not authorized" ?"not authorised" ?"Unauthorized" ?"Forbidden" ?"access denied" ?"SQL injection" ?"union select" ?"x-consumer" ?"x-authenticated" ?"brute force"'
+              : "";
   const matches = (Array.isArray(service) ? service : service?.trim() ? [service.trim()] : []).filter(Boolean);
   const pattern = [viewPattern, patternClause(matches), patternClause(codes.map((code) => code.trim()).filter(Boolean))].filter(Boolean).join(" ");
   return pattern || undefined;
@@ -103,7 +153,9 @@ function insightViewFilter(view: LogView) {
           ? "(?i)(out of memory|oom[- ]?killed|javascript heap|cannot allocate memory|heap out of memory)"
           : view === "gateway_timeout"
             ? "(?i)(gateway time-?outs?|upstream timed out|upstream timeout|\\b504\\b)"
-            : "";
+            : view === "security"
+              ? "(?i)(not authori[sz]ed|unauthori[sz]ed|forbidden|access denied|sql injection|union select|x-consumer|x-authenticated|brute force)"
+              : "";
   return pattern ? `@message like /${pattern}/` : "";
 }
 

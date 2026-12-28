@@ -8,7 +8,7 @@ import { extractCompletion } from "../core/report.js";
 import { investigateLogs } from "../../connectors/logs/index.js";
 import { redactSecrets } from "../../platform/security/secrets.js";
 import { securityFor } from "../../platform/security/settings.js";
-import { environmentHasSources, logEnvironments } from "../../connectors/logs/settings.js";
+import { environmentHasSources } from "../../connectors/logs/settings.js";
 import { AgentRunSnapshot, RootCause } from "../../types.js";
 
 import { runAgentStage } from "./stage.js";
@@ -66,7 +66,7 @@ export async function recentLogEvidence(run: RunContext): Promise<string | undef
   const { app, config, log } = run;
   const logs = app.logs;
   if (!logs) return undefined;
-  const environment = logEnvironments.find((name) => environmentHasSources(logs.environments[name], logs.provider));
+  const environment = logs.environmentIds.find((name) => environmentHasSources(logs.environments[name], logs.provider));
   if (!environment) return undefined;
   try {
     const result = await investigateLogs(config, app.id, { environment, view: "error", text: "", minutes: 1440, groups: [], services: [], codes: [] });

@@ -12,6 +12,7 @@ const views: Array<{ id: LogView; label: string; summary: string }> = [
   { id: "warn", label: "Warnings", summary: "Lines marked as a warning." },
   { id: "memory", label: "Memory", summary: "Out of memory, OOM kills, and heap failures." },
   { id: "gateway_timeout", label: "Gateway timeout", summary: "504s, gateway timeouts, and upstream timeouts." },
+  { id: "security", label: "Security", summary: "Possible attacks: authorization denials, forged identity headers, injection and traversal probes, plus this application's own indicators." },
 ];
 
 const windows = [
@@ -37,7 +38,7 @@ export function Investigate({ catalog, token, initialText = "", applicationId: p
   const applications = catalog.applications;
   const [applicationId, setApplicationId] = useState(preferred || (applications.length === 1 ? applications[0].id : ""));
   useEffect(() => { if (preferred) setApplicationId(preferred); }, [preferred]);
-  const [environment, setEnvironment] = useState<"dev" | "uat" | "prod">("dev");
+  const [environment, setEnvironment] = useState<string>("");
   const [view, setView] = useState<LogView>("error");
   const [minutes, setMinutes] = useState(60);
   const [text, setText] = useState(initialText);
@@ -55,6 +56,14 @@ export function Investigate({ catalog, token, initialText = "", applicationId: p
 
   const entry = applicationId ? catalog.logs?.[applicationId] : undefined;
   const services = entry?.services ?? [];
+  // Environments are config-driven, so when the application changes, land on its first searchable slot.
+  useEffect(() => {
+    const list = entry?.environments ?? [];
+    if (list.length > 0 && !list.some((item) => item.id === environment)) {
+      setEnvironment((list.find((item) => item.ready) ?? list[0]).id);
+      setSelectedGroups(null);
+    }
+  }, [entry, environment]);
   const env = entry?.environments.find((item) => item.id === environment);
   const groups = env?.groups ?? [];
   const activeGroups = selectedGroups ?? groups;
@@ -184,27 +193,26 @@ export function Investigate({ catalog, token, initialText = "", applicationId: p
           <div>
             <p className="field-label mb-1.5">Environment</p>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Environment">
-              {(["dev", "uat", "prod"] as const).map((id) => {
-                const item = entry?.environments.find((candidate) => candidate.id === id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={environment === id}
-                    onClick={() => {
-                      setEnvironment(id);
-                      setSelectedGroups(null);
-                    }}
-                    className={cx(
-                      "rounded-lg border px-3 py-2 text-sm font-medium transition",
-                      environment === id ? "border-brand-600 bg-brand-600 text-[var(--color-on-brand)] ring-2 ring-brand-500/40" : "border-line bg-surface text-ink hover:bg-subtle"
-                    )}
-                  >
-                    {item?.label ?? id.toUpperCase()}
-                  </button>
-                );
-              })}
+              {(entry?.environments ?? []).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={environment === item.id}
+                  title={item.ready ? undefined : "This environment has no query set in logs.yaml yet."}
+                  onClick={() => {
+                    setEnvironment(item.id);
+                    setSelectedGroups(null);
+                  }}
+                  className={cx(
+                    "rounded-lg border px-3 py-2 text-sm font-medium transition",
+                    environment === item.id ? "border-brand-600 bg-brand-600 text-[var(--color-on-brand)] ring-2 ring-brand-500/40" : "border-line bg-surface text-ink hover:bg-subtle",
+                    !item.ready && environment !== item.id && "opacity-55"
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
           <div>

@@ -1,6 +1,11 @@
 export type LogProviderId = "cloudwatch" | "datadog";
 
-export type LogEnvironmentName = "dev" | "uat" | "prod";
+/**
+ * An environment id, such as dev, uat, prod, stage, sandbox or qa. The set is open: an application
+ * lists whichever environments it has under environments in its logs.yaml, and the console shows a
+ * slot for each. dev/uat/prod are only the defaults when an application names none.
+ */
+export type LogEnvironmentName = string;
 
 export interface LogEnvironmentSettings {
   /** CloudWatch log group name prefix. Groups under it are listed when the run searches. */
@@ -35,5 +40,9 @@ export interface ApplicationLogs {
   apiKeyEnv?: string;
   appKeyEnv?: string;
   environments: Record<LogEnvironmentName, LogEnvironmentSettings>;
+  /** The environment ids in the order they appear in logs.yaml. The console shows a slot for each. */
+  environmentIds: LogEnvironmentName[];
+  /** Extra phrases that mark a line as a security signal, on top of the engine's built-in attack patterns. */
+  securityTerms: string[];
   services: LogService[];
 }

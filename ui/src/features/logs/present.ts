@@ -231,5 +231,7 @@ export function levelClass(level: string) {
 }
 
 export function signalLabel(signal: LogHit["signals"][number]) {
-  return signal === "memory" ? "Memory" : "Gateway timeout";
+  if (signal === "memory") return "Memory";
+  if (signal === "security") return "Security";
+  return "Gateway timeout";
 }

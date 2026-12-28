@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { normalizeApplication } from "../src/platform/config/index.js";
 import { searchCloudWatch } from "../src/connectors/logs/cloudwatch.js";
-import { datadogApi, searchDatadog, withEnvironmentKeys } from "../src/connectors/logs/datadog.js";
+import { datadogApi, datadogViewQuery, searchDatadog, withEnvironmentKeys } from "../src/connectors/logs/datadog.js";
 import { insightTimestamp, parseInsightsQuery } from "../src/connectors/logs/insights.js";
 import { investigateLogs } from "../src/connectors/logs/index.js";
 import type { AgentConfig } from "../src/platform/config/index.js";
@@ -242,9 +242,32 @@ test("a Datadog call that never gets an answer says why, instead of only fetch f
 });
 
 test("a slot can be shown under another name, such as Sandbox for dev", () => {
-  const logs = normalizeLogs({ provider: "datadog", environments: { dev: { label: "Sandbox", query: "env:sandbox" } } });
+  const logs = normalizeLogs({ provider: "datadog", environments: { dev: { label: "Sandbox", query: "env:sandbox" }, uat: { query: "env:uat" } } });
   assert.equal(logs.environments.dev.label, "Sandbox");
   assert.equal(logs.environments.uat.label, undefined);
+});
+
+test("the console shows one slot per environment named in logs.yaml, in order, and none when it names none", () => {
+  const custom = normalizeLogs({ provider: "datadog", environments: { sandbox: { query: "env:sandbox" }, stage: { query: "env:stage" }, prod: { query: "env:production" } } });
+  assert.deepEqual(custom.environmentIds, ["sandbox", "stage", "prod"]);
+  assert.equal(custom.environments.dev, undefined);
+  const empty = normalizeLogs({ provider: "datadog", environments: {} });
+  assert.deepEqual(empty.environmentIds, ["dev", "uat", "prod"]);
+});
+
+test("security_terms are read, and the Security view query covers the built-in markers and the application's own terms", () => {
+  const logs = normalizeLogs({ provider: "datadog", environments: { prod: { query: "env:prod" } }, security_terms: ["forged-consumer-id", "forged-consumer-id", ""] });
+  assert.deepEqual(logs.securityTerms, ["forged-consumer-id"]);
+  const query = datadogViewQuery("security", logs.securityTerms);
+  assert.match(query, /"not authorized"/);
+  assert.match(query, /"forged-consumer-id"/);
+});
+
+test("classifyLog flags an attack line from the built-in pattern and from an application term", () => {
+  assert.ok(classifyLog("User is not authorised to access bank account details").signals.includes("security"));
+  assert.ok(classifyLog("request with x-consumer-username=abc").signals.includes("security"));
+  assert.ok(!classifyLog("Redis connection is ready.").signals.includes("security"));
+  assert.ok(classifyLog("saw token a1b2c3d4e5f60718", ["a1b2c3d4e5f60718"]).signals.includes("security"));
 });
 
 test("the same failure shares a signature, and a code is not confused with a longer token", () => {

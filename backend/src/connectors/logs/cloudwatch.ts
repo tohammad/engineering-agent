@@ -2,7 +2,7 @@ import { ApplicationLogs, LogEnvironmentName, LogService } from "../../types.js"
 import { assertCodes, describeLine, matchesCodes } from "./group.js";
 import { insightTimestamp, InsightsQuery, logGroupName, parseInsightsQuery } from "./insights.js";
 import { cloudWatchFilterPattern, classifyLog, insightsSearchQuery, LogLevel, LogSignal, LogView, matchesView } from "./signals.js";
-import { environmentHasSources, logEnvironments } from "./settings.js";
+import { environmentHasSources } from "./settings.js";
 
 export const lookbackMinutes = [5, 15, 60, 360, 1440] as const;
 export type LookbackMinutes = (typeof lookbackMinutes)[number];
@@ -123,8 +123,11 @@ function lineHaystack(message: string, stream: string, pod: string, fields: Arra
 }
 
 export function assertEnvironment(value: string): LogEnvironmentName {
-  if ((logEnvironments as readonly string[]).includes(value)) return value as LogEnvironmentName;
-  throw new Error(`Unknown environment "${value}". Use dev, uat, or prod.`);
+  const clean = value.trim().toLowerCase();
+  // The set of environments is per-application (logs.yaml), so this only checks the id is a safe slug;
+  // investigateLogs resolves an unknown or empty id to the application's first searchable environment.
+  if (clean === "" || /^[a-z0-9][a-z0-9-]{0,30}$/.test(clean)) return clean;
+  throw new Error(`Invalid environment "${value}". Use letters, numbers and dashes.`);
 }
 
 export async function searchCloudWatch(logs: ApplicationLogs, search: LogSearch, api: CloudWatchApi, now = Date.now()): Promise<LogSearchResult> {
@@ -162,14 +165,14 @@ export async function searchCloudWatch(logs: ApplicationLogs, search: LogSearch,
       const result = await api.filter(group, startTime, pattern, pageLimit, token);
       for (const event of result.events) {
         const message = (event.message ?? "").slice(0, maxMessage);
-        if (!message || !matchesView(message, search.view)) continue;
+        if (!message || !matchesView(message, search.view, logs.securityTerms)) continue;
         if (search.text && !message.toLowerCase().includes(search.text.toLowerCase())) continue;
         if (!matchesCodes(message, codes)) continue;
         const stream = event.logStreamName ?? "";
         const pod = podFromMessage(message);
         if (services.length && !services.some((item) => lineHaystack(message, stream, pod).toLowerCase().includes(item.match.toLowerCase()))) continue;
         const named = serviceInLine(logs, message, `${stream}\n${pod}`, services);
-        const classified = classifyLog(message);
+        const classified = classifyLog(message, logs.securityTerms);
         const described = describeLine(message);
         hits.push({
           timestamp: new Date(event.timestamp ?? now).toISOString(),
@@ -222,7 +225,7 @@ async function searchRecent(
   const started = await startQuery(request);
   if (!started.queryId) throw new Error("CloudWatch did not start the query.");
   const page = await waitForQuery(api, queryResults, started.queryId);
-  const hits = rowsToHits(page.rows, logs, groups[0] ?? "", now).filter((hit) => keepHit(hit, search, services, codes));
+  const hits = rowsToHits(page.rows, logs, groups[0] ?? "", now).filter((hit) => keepHit(hit, search, services, codes, logs.securityTerms));
   return {
     provider: "cloudwatch",
     environment: search.environment,
@@ -235,8 +238,8 @@ async function searchRecent(
   };
 }
 
-function keepHit(hit: LogHit, search: LogSearch, services: LogService[], codes: string[]) {
-  if (!matchesView(hit.message, search.view)) return false;
+function keepHit(hit: LogHit, search: LogSearch, services: LogService[], codes: string[], securityTerms: string[] = []) {
+  if (!matchesView(hit.message, search.view, securityTerms)) return false;
   if (search.text && !lineHaystack(hit.message, hit.stream, hit.pod ?? "", hit.fields).toLowerCase().includes(search.text.toLowerCase())) return false;
   if (!matchesCodes(hit.message, codes)) return false;
   if (services.length === 0) return true;
@@ -261,12 +264,12 @@ function podFromMessage(message: string) {
 }
 
 function configuredGroups(logs: ApplicationLogs) {
-  return logEnvironments.flatMap((name) => logs.environments[name].logGroups);
+  return logs.environmentIds.flatMap((name) => logs.environments[name].logGroups);
 }
 
 function groupAllowed(name: string, logs: ApplicationLogs, discovered: string[]) {
   if (new Set([...configuredGroups(logs), ...discovered]).has(name)) return true;
-  return logEnvironments.some((env) => {
+  return logs.environmentIds.some((env) => {
     const prefix = logs.environments[env].prefix ?? "";
     return prefix.split("/").filter(Boolean).length >= 2 && name.startsWith(prefix);
   });
@@ -274,7 +277,7 @@ function groupAllowed(name: string, logs: ApplicationLogs, discovered: string[])
 
 function prefixAllowed(prefix: string, logs: ApplicationLogs) {
   if (prefix.split("/").filter(Boolean).length < 2) return false;
-  const configured = logEnvironments.map((name) => logs.environments[name].prefix).filter((item): item is string => Boolean(item));
+  const configured = logs.environmentIds.map((name) => logs.environments[name].prefix).filter((item): item is string => Boolean(item));
   return configuredGroups(logs).some((group) => group.startsWith(prefix)) || configured.some((item) => item.startsWith(prefix) || prefix.startsWith(item));
 }
 
@@ -297,7 +300,7 @@ async function searchInsights(logs: ApplicationLogs, search: LogSearch, insights
   const hits = rowsToHits(page.rows, logs, groups[0] ?? insights.prefixes[0] ?? "", now);
   const minutes = Math.max(1, Math.round((endMs - startMs) / 60_000));
   const label = groups[0] || insights.prefixes[0] || search.environment;
-  const owner = logEnvironments.find((name) => groups.some((group) => logs.environments[name].logGroups.includes(group)));
+  const owner = logs.environmentIds.find((name) => groups.some((group) => logs.environments[name].logGroups.includes(group)));
   return {
     provider: "cloudwatch",
     environment: owner ?? search.environment,
@@ -361,7 +364,7 @@ function rowsToHits(rows: InsightField[][], logs: ApplicationLogs, fallbackGroup
     const group = logName.includes(":") ? logName.slice(logName.indexOf(":") + 1) : fallbackGroup;
     const fields = row.filter((item) => item.value && !hiddenFields.has(item.field)).map((item) => ({ name: item.field, value: item.value }));
     const named = serviceInLine(logs, message, lineHaystack(message, stream, pod, fields), []);
-    const classified = classifyLog(message);
+    const classified = classifyLog(message, logs.securityTerms);
     const described = describeLine(message);
     hits.push({
       timestamp: insightTimestamp(values.get("@timestamp"), now),

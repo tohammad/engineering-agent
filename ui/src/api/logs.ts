@@ -5,11 +5,11 @@ export interface LogCatalogEntry {
   ready: boolean;
   region: string;
   credentialHint: string;
-  environments: Array<{ id: "dev" | "uat" | "prod"; label: string; groups: string[]; prefix: string; query?: string; ready: boolean }>;
+  environments: Array<{ id: string; label: string; groups: string[]; prefix: string; query?: string; ready: boolean }>;
   services?: Array<{ id: string; label: string }>;
 }
 
-export type LogView = "all" | "error" | "warn" | "memory" | "gateway_timeout";
+export type LogView = "all" | "error" | "warn" | "memory" | "gateway_timeout" | "security";
 
 export interface LogHit {
   timestamp: string;
@@ -17,7 +17,7 @@ export interface LogHit {
   stream: string;
   message: string;
   level: "error" | "warn" | "info";
-  signals: Array<"memory" | "gateway_timeout">;
+  signals: Array<"memory" | "gateway_timeout" | "security">;
   service?: string;
   serviceId?: string;
   codes?: string[];
