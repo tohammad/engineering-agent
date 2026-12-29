@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { Catalog, createSchedule, startPrReview } from "../../api";
+import { Catalog, createSchedule, readApplication, startPrReview } from "../../api";
 import { runCostNotes, type CostNote } from "../costs/costs";
 import type { MessageKey } from "../../i18n/locales/en";
 import { useT } from "../../shared/preferences";
 import { Dashboard, NeedsYou } from "./Dashboard";
 import { CostNotice } from "../costs/CostNotice";
 import { SecurityNotice } from "../security/SecurityNotice";
-import { RunView, accountForStory, cx, keyExamples, keyRegExp, localInputValue, readKeys, statusMeta } from "../../shared/lib";
+import { BranchChoice, BranchFields, branchProblem, noBranchChoice, useBranches } from "../../shared/ui/BranchFields";
+import { RunView, accountForStory, applicationFor, cx, keyExamples, keyRegExp, localInputValue, readKeys, statusMeta } from "../../shared/lib";
 import { BugIcon, ClockIcon, PullRequestIcon, SearchIcon, SendIcon, Spinner, TicketIcon, WrenchIcon } from "../../shared/ui/Icons";
 import { MicButton } from "../voice/MicButton";
 import { joinText, normalizeKeys } from "../voice/text";
@@ -42,7 +43,7 @@ interface Props {
   onMode: (mode: Mode) => void;
   tasks: RunView[];
   /** Starts the stories now with the settings of the full form. Resolves when the run is accepted. */
-  onStartStories: (keys: string[], only?: string) => Promise<void>;
+  onStartStories: (keys: string[], only?: string, branches?: BranchChoice) => Promise<void>;
   onOpenTask: (id: string) => void;
   /** Leave the home screen for a view, carrying what was typed. */
   onGo: (view: "review" | "schedule" | "logs" | "story" | "guide" | "usage", text: string) => void;
@@ -68,6 +69,7 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
   const [when, setWhen] = useState(() => localInputValue(new Date(Math.ceil((Date.now() + 3_600_000) / 900_000) * 900_000)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [branches, setBranches] = useState(noBranchChoice);
   const box = useRef<HTMLTextAreaElement>(null);
   const pattern = keyRegExp(catalog);
   // So that "proj 123", as speech recognition writes it, becomes PROJ-123.
@@ -83,7 +85,7 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
   useEffect(() => {
     box.current?.focus();
   }, [mode]);
-  useEffect(() => setError(""), [mode, text]);
+  useEffect(() => setError(""), [mode, text, branches]);
   useEffect(() => {
     if (!seed) return;
     setText(seed.text);
@@ -91,6 +93,13 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
     // Only when the assistant sends something new.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed?.nonce]);
+
+  const typedKeys = mode === "story" || mode === "investigate" || mode === "resolve" ? readKeys(text, pattern).keys : [];
+  const typedKey = typedKeys[0];
+  // The branches offered are those of the application the bug belongs to.
+  const branchApp = (typedKey ? applicationFor(catalog, typedKey)?.id : readApplication()) || catalog.applications[0]?.id || "";
+  const repositories = useBranches(branchApp, mode === "resolve");
+  const sharedName = typedKeys.length > 1 && branches.branch ? "Each bug gets its own branch. Clear the branch name, or fix one bug at a time." : "";
 
   const placeholder: Record<Mode, string> = {
     story: t("home.placeholder.story", { example: keyExamples(catalog) }),
@@ -110,9 +119,12 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
       if (mode === "story" || mode === "investigate" || mode === "resolve") {
         const { keys, problem } = readKeys(value, pattern);
         if (problem) return setError(problem);
-        await onStartStories(keys, mode === "investigate" ? "investigate-bug" : mode === "resolve" ? "resolve-bug" : undefined);
+        const wrongBranch = mode === "resolve" ? sharedName || branchProblem(branches, repositories) : "";
+        if (wrongBranch) return setError(wrongBranch);
+        await onStartStories(keys, mode === "investigate" ? "investigate-bug" : mode === "resolve" ? "resolve-bug" : undefined, mode === "resolve" ? branches : undefined);
         onStarted();
         setText("");
+        setBranches(noBranchChoice);
       } else if (mode === "schedule") {
         const { keys, problem } = readKeys(value, pattern);
         if (problem) return setError(problem);
@@ -145,7 +157,6 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
   };
 
   const active = tasks.filter((task) => task.status === "running" || task.status === "awaiting");
-  const typedKey = mode === "story" || mode === "investigate" || mode === "resolve" ? readKeys(text, pattern).keys[0] : undefined;
   const boxAccount = typedKey ? accountForStory(catalog, typedKey, "") : "";
   const shownCosts = boxAccount ? runCostNotes(catalog, { accountId: boxAccount }) : costNotes;
 
@@ -179,6 +190,13 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
           spellCheck={false}
           className="block max-h-[200px] w-full resize-none bg-transparent px-1 py-1.5 text-base leading-relaxed outline-none placeholder:text-faint"
         />
+        {mode === "resolve" ? (
+          // Enter in a branch field picks a suggestion; it must not start the fix.
+          <div className="mt-2 border-t border-line px-1 pt-3" onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}>
+            <BranchFields value={branches} onChange={setBranches} repositories={repositories} branchDefault="The bug key" />
+            {sharedName ? <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">{sharedName}</p> : null}
+          </div>
+        ) : null}
         <div className="mt-2 flex items-center gap-2">
           {mode === "schedule" ? (
             <label className="flex min-w-0 items-center gap-2 text-xs text-muted">

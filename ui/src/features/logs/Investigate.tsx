@@ -3,6 +3,7 @@ import { Catalog, LogSearchResult, LogView, searchLogs } from "../../api";
 import { cx } from "../../shared/lib";
 import { ChevronIcon, InfoIcon, SearchIcon, Spinner, XIcon } from "../../shared/ui/Icons";
 import { ScreenHelp } from "../guide/screens";
+import type { OnLogBug } from "./BugActions";
 import { LogResults } from "./Results";
 import { commitCodes } from "./present";
 
@@ -34,7 +35,7 @@ function pastedQuery(text: string) {
   return { group, window: start ? `${start} → ${end || "0s"}` : "" };
 }
 
-export function Investigate({ catalog, token, initialText = "", applicationId: preferred = "", onOpenGuide }: { catalog: Catalog; token: string; initialText?: string; applicationId?: string; onOpenGuide: () => void }) {
+export function Investigate({ catalog, token, initialText = "", applicationId: preferred = "", onOpenGuide, onBug }: { catalog: Catalog; token: string; initialText?: string; applicationId?: string; onOpenGuide: () => void; onBug: OnLogBug }) {
   const applications = catalog.applications;
   const [applicationId, setApplicationId] = useState(preferred || (applications.length === 1 ? applications[0].id : ""));
   useEffect(() => { if (preferred) setApplicationId(preferred); }, [preferred]);
@@ -52,6 +53,7 @@ export function Investigate({ catalog, token, initialText = "", applicationId: p
   const [result, setResult] = useState<LogSearchResult | null>(null);
   const [searchedAt, setSearchedAt] = useState(0);
   const [appliedKey, setAppliedKey] = useState("");
+  const [resultApp, setResultApp] = useState("");
   const [searchId, setSearchId] = useState(0);
 
   const entry = applicationId ? catalog.logs?.[applicationId] : undefined;
@@ -139,6 +141,7 @@ export function Investigate({ catalog, token, initialText = "", applicationId: p
         codes: next.codes,
       });
       setResult(found);
+      setResultApp(applicationId);
       setSearchedAt(Date.now());
       setAppliedKey(key);
       setSearchId((current) => current + 1);
@@ -389,7 +392,7 @@ export function Investigate({ catalog, token, initialText = "", applicationId: p
         </div>
       </form>
 
-      {result ? <LogResults key={searchId} result={result} now={searchedAt || Date.now()} onPickService={(id) => setSelectedServices([id])} /> : null}
+      {result ? <LogResults key={searchId} applicationId={resultApp} result={result} trackerLabel={catalog.tracker.label} onBug={(bug, publish, branches) => onBug({ ...bug, application: resultApp }, publish, branches)} now={searchedAt || Date.now()} onPickService={(id) => setSelectedServices([id])} /> : null}
     </section>
   );
 }

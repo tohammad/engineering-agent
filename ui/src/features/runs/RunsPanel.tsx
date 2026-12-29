@@ -1,3 +1,4 @@
+import type { BranchChoice } from "../../shared/ui/BranchFields";
 import { useMemo, useRef, useState } from "react";
 import { Catalog } from "../../api";
 import { EventLoader } from "../../shared/hooks";
@@ -41,13 +42,14 @@ interface Props {
   onApprove: (view: RunView) => void;
   onPause: (view: RunView) => void;
   onResume: (view: RunView) => void;
+  onFix: (view: RunView, branches: BranchChoice) => Promise<void>;
   onNewRun: () => void;
   loadEvents: EventLoader;
   expanded: boolean;
   onToggleExpand: () => void;
 }
 
-export function RunsPanel({ catalog, views, pending, onDismiss, loaded, selectedId, onSelect, log, onApprove, onPause, onResume, onNewRun, loadEvents, expanded, onToggleExpand }: Props) {
+export function RunsPanel({ catalog, views, pending, onDismiss, loaded, selectedId, onSelect, log, onApprove, onPause, onResume, onFix, onNewRun, loadEvents, expanded, onToggleExpand }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const detailRef = useRef<HTMLDivElement>(null);
@@ -87,7 +89,7 @@ export function RunsPanel({ catalog, views, pending, onDismiss, loaded, selected
 
       {selected || selectedPending ? (
         <div ref={detailRef} className="scroll-mt-20">
-          <RunDetail catalog={catalog} view={selected} pending={selectedPending} log={log} loadEvents={loadEvents} expanded={expanded} onToggleExpand={onToggleExpand} onApprove={onApprove} onPause={onPause} onResume={onResume} onClose={() => onSelect("")} />
+          <RunDetail catalog={catalog} view={selected} pending={selectedPending} log={log} loadEvents={loadEvents} expanded={expanded} onToggleExpand={onToggleExpand} onApprove={onApprove} onPause={onPause} onResume={onResume} onFix={onFix} onClose={() => onSelect("")} />
         </div>
       ) : null}
 
@@ -247,7 +249,7 @@ function RunCard({ catalog, view, selected, onSelect, onApprove, onPause, onResu
   );
 }
 
-export function RunDetail({ catalog, view, pending, log, loadEvents, expanded, onToggleExpand, onApprove, onPause, onResume, onClose }: {
+export function RunDetail({ catalog, view, pending, log, loadEvents, expanded, onToggleExpand, onApprove, onPause, onResume, onFix, onClose }: {
   catalog: Catalog;
   view?: RunView;
   pending?: Pending;
@@ -258,6 +260,7 @@ export function RunDetail({ catalog, view, pending, log, loadEvents, expanded, o
   onApprove: (view: RunView) => void;
   onPause: (view: RunView) => void;
   onResume: (view: RunView) => void;
+  onFix: (view: RunView, branches: BranchChoice) => Promise<void>;
   onClose: () => void;
 }) {
   const keys = view ? view.run.storyKeys : (pending?.id ?? "").split("+");
@@ -286,7 +289,7 @@ export function RunDetail({ catalog, view, pending, log, loadEvents, expanded, o
       </div>
 
       {view ? (
-        <RunWorkspace catalog={catalog} view={view} log={log} loadEvents={loadEvents} onApprove={onApprove} onPause={onPause} onResume={onResume} />
+        <RunWorkspace catalog={catalog} view={view} log={log} loadEvents={loadEvents} onApprove={onApprove} onPause={onPause} onResume={onResume} onFix={onFix} />
       ) : (
         <div className="grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
           <div className="border-b border-line px-4 py-4 sm:px-5 md:border-e md:border-b-0">

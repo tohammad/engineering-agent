@@ -37,6 +37,28 @@ export interface LogSearchResult {
   summary?: string;
 }
 
+export type LogBugMode = "investigate" | "debug" | "fix";
+
+export interface LogBug {
+  application: string;
+  mode: LogBugMode;
+  title: string;
+  environment: string;
+  provider: string;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+  services: string[];
+  codes: string[];
+  lines: string[];
+  note: string;
+}
+
+/** Saves a failure found in the logs as a bug, and says how to start the run that works on it. */
+export function createLogBug(token: string, bug: LogBug) {
+  return request<{ id: string; only: string; notes: string }>("/api/logs/bug", token, { method: "POST", body: JSON.stringify(bug) });
+}
+
 export function searchLogs(
   token: string,
   query: { app: string; env: string; view: string; minutes: number; q: string; groups: string[]; services: string[]; codes: string[] }

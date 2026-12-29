@@ -10,6 +10,7 @@ import { deliveryArgs } from "../../pipeline/delivery/options.js";
 import { jenkinsCredentials } from "../../connectors/jenkins/client.js";
 import { planPhases } from "../../platform/run/phases.js";
 import { attachmentPath, maxAttachmentBytes, maxAttachments, maxNotesLength, maxTaggedFiles } from "../../pipeline/core/run-context.js";
+import { validBranch } from "../../pipeline/intake/target-branch.js";
 import { listStates } from "../../pipeline/core/state.js";
 import type { Runtime } from "../../runtime.js";
 import { scmFor } from "../../connectors/scm/index.js";
@@ -196,6 +197,9 @@ export function optionsFromRequest(body: Record<string, unknown>, runtime: Pick<
   if (branch) argv.push(`--branch=${branch}`);
   const base = String(body.base ?? "").trim();
   if (base) argv.push(`--base=${base}`);
+  const startFrom = String(body.startFrom ?? "").trim();
+  if (startFrom) argv.push(`--start-from=${startFrom}`);
+  for (const name of [branch, base, startFrom]) if (name && !validBranch(name)) throw new Error(`"${name}" is not a valid branch name.`);
   const account = String(body.account ?? "").trim();
   if (account) argv.push(`--account=${account}`);
   const delivery = (body.delivery ?? {}) as Record<string, unknown>;
@@ -297,6 +301,7 @@ export function agentCommand(options: CliOptions) {
   if (options.database) parts.push(`--database=${options.database}`);
   if (options.branch) parts.push(`--branch=${options.branch}`);
   if (options.base) parts.push(`--base=${options.base}`);
+  if (options.startFrom) parts.push(`--start-from=${options.startFrom}`);
   if (options.account) parts.push(`--account=${options.account}`);
   if (options.only && options.only !== "full") parts.push(`--only=${options.only}`);
   if (options.runtime === "local") parts.push("--local");

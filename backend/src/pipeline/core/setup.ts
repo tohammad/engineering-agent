@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { runBase, withExplicitBase } from "../../platform/workspace/bases.js";
+import { baseOf, runBase, withExplicitBase } from "../../platform/workspace/bases.js";
 import path from "node:path";
 
 import { pullRequestBranch } from "./branch.js";
@@ -108,8 +108,12 @@ export async function prepareRun(options: CliOptions, deps: OrchestratorDeps): P
   state.base = explicitBase ? base : undefined;
   // A story stacked on another one starts from that story's branch, while its pull request still goes to the base.
   const startFrom = options.startFrom || state.startFrom;
-  state.startFrom = startFrom && startFrom !== base ? startFrom : undefined;
+  state.startFrom = startFrom && !(explicitBase && startFrom === base) ? startFrom : undefined;
   const app: Application = explicitBase ? { ...withExplicitBase(resolved), default_branch: base } : { ...resolved, default_branch: base };
+  // Commits must never land straight on the branch the work is cut from or goes into.
+  if (options.branch && workflow.development && (branch === startFrom || app.repositories.some((repo) => baseOf(app, repo.name) === branch))) {
+    throw new Error(`${branch} is the branch the work starts from or goes into. Choose another name for the work's own branch.`);
+  }
   const scm = (deps.scmFor ?? ((item: Application) => defaultScmFor(item)))(app);
   const localWorkspace = usesLocalWorkspace(app.execution, options.runtime);
   const engine = deps.agent.engine;

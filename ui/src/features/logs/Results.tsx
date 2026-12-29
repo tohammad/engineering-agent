@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { ReactNode, useMemo, useState } from "react";
 import { LogHit, LogSearchResult } from "../../api";
 import { cx } from "../../shared/lib";
+import { BugActions, OnFoundBug } from "./BugActions";
 import { CopyIcon, SearchIcon } from "../../shared/ui/Icons";
 import { bugBrief, bucketEvents, bucketIndex, clusterEvents, ErrorGroup, formatAgo, formatWhen, levelClass, matchesLocal, signalLabel, sortGroups, TimeBucket, windowLabel } from "./present";
 
-export function LogResults({ result, now, onPickService }: { result: LogSearchResult; now: number; onPickService: (id: string) => void }) {
+export function LogResults({ applicationId, result, now, trackerLabel, onBug, onPickService }: { applicationId: string; result: LogSearchResult; now: number; trackerLabel: string; onBug: OnFoundBug; onPickService: (id: string) => void }) {
   const [mode, setMode] = useState<"grouped" | "lines">("grouped");
   const [sort, setSort] = useState<"count" | "recent">("count");
   const [text, setText] = useState("");
@@ -37,6 +38,8 @@ export function LogResults({ result, now, onPickService }: { result: LogSearchRe
   const share = shown.length === 0 ? 0 : Math.round((errorCount / shown.length) * 100);
   const filtering = text.trim() !== "" || codes.length > 0 || bucket !== null;
   const focus = hover ?? bucket;
+  // A group has one title and every line in it; a single line is a group of one.
+  const actions = (group: ErrorGroup) => <BugActions applicationId={applicationId} group={group} environment={result.environment} provider={result.provider} trackerLabel={trackerLabel} onBug={onBug} />;
   const terms = [...codes, text.trim()].filter((term) => term.length >= 2);
 
   async function copyBrief(group: ErrorGroup) {
@@ -170,13 +173,14 @@ export function LogResults({ result, now, onPickService }: { result: LogSearchRe
               onToggleLine={(id) => setOpenLine((current) => (current === id ? "" : id))}
               onCopy={() => void copyBrief(group)}
               onPickService={onPickService}
+              actions={actions(group)}
             />
           ))}
         </ul>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
           {shown.map((event, index) => (
-            <LogRow key={`${event.timestamp}-${event.group}-${index}`} event={event} now={now} open={openLine === `line-${index}`} terms={terms} onToggle={() => setOpenLine(openLine === `line-${index}` ? "" : `line-${index}`)} onPickService={onPickService} />
+            <LogRow key={`${event.timestamp}-${event.group}-${index}`} event={event} now={now} open={openLine === `line-${index}`} terms={terms} onToggle={() => setOpenLine(openLine === `line-${index}` ? "" : `line-${index}`)} onPickService={onPickService} actions={actions} />
           ))}
         </ul>
       )}
@@ -313,6 +317,7 @@ function GroupCard({
   onToggleLine,
   onCopy,
   onPickService,
+  actions,
 }: {
   group: ErrorGroup;
   max: number;
@@ -326,6 +331,7 @@ function GroupCard({
   onToggleLine: (id: string) => void;
   onCopy: () => void;
   onPickService: (id: string) => void;
+  actions: ReactNode;
 }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? group.events : group.events.slice(0, 8);
@@ -370,6 +376,7 @@ function GroupCard({
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+      <div className="mt-2 sm:ms-15">{actions}</div>
       {open ? (
         <div className="mt-3 border-s border-line ps-3 sm:ms-12">
           <ul className="divide-y divide-line rounded-lg border border-line">
@@ -388,7 +395,7 @@ function GroupCard({
   );
 }
 
-function LogRow({ event, now, open, terms, onToggle, onPickService }: { event: LogHit; now: number; open: boolean; terms: string[]; onToggle: () => void; onPickService: (id: string) => void }) {
+function LogRow({ event, now, open, terms, onToggle, onPickService, actions }: { event: LogHit; now: number; open: boolean; terms: string[]; onToggle: () => void; onPickService: (id: string) => void; actions?: (group: ErrorGroup) => ReactNode }) {
   const time = event.timestamp.replace("T", " ").replace(/\.\d+Z$/, " UTC");
   const hasSecurity = event.signals.includes("security");
   return (
@@ -421,6 +428,7 @@ function LogRow({ event, now, open, terms, onToggle, onPickService }: { event: L
           <Highlight text={event.message} terms={terms} />
         </button>
         {open ? <LineDetail event={event} /> : null}
+        {open && actions ? <div className="mt-2">{actions(clusterEvents([event])[0])}</div> : null}
       </div>
     </li>
   );

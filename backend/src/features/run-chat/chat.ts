@@ -68,6 +68,7 @@ export function buildChatPrompt(input: { config: AgentConfig; state: RunState; t
     return read(file) || read(file.replace(/\.md$/, ".agent.md"));
   }).filter(Boolean);
   const subtasks = keys.map((key) => read(subtaskFile(config.paths, key)) || read(subtaskFile(config.paths, key, ".agent"))).filter(Boolean);
+  const rootCause = state.rootCause ? read(state.rootCause.file) : "";
   const earlier = input.thread
     .filter((item) => item.status === "done" && item.answer)
     .slice(-historyShown)
@@ -91,6 +92,7 @@ ${describeStatus(state)}
 Branch: ${state.branch ?? "(not created yet)"}${state.base ? `, base ${state.base}` : ""}
 
 ${analyses.length ? `THE PLAN (impact analysis):\n${analyses.join("\n\n---\n\n").slice(0, documentShown)}\n` : "THE PLAN: no impact analysis exists yet.\n"}
+${rootCause ? `THE ROOT CAUSE REPORT:\n${rootCause.slice(0, documentShown)}\n` : ""}
 ${subtasks.length ? `THE SUBTASKS:\n${subtasks.join("\n\n").slice(0, documentShown / 2)}\n` : ""}
 ${state.brief?.notes ? `GUIDANCE ALREADY GIVEN TO THE RUN (notes):\n${state.brief.notes.slice(0, 8000)}\n` : ""}
 ${built ? `WHAT HAS BEEN BUILT SO FAR:\n${built}\n` : ""}

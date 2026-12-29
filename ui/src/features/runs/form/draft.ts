@@ -25,6 +25,8 @@ export interface Draft {
   database: string;
   branch: string;
   base: string;
+  /** The branch the work is cut from, when it is not the base. */
+  startFrom: string;
   account: string;
   runtime: string;
   approve: boolean;
@@ -61,6 +63,7 @@ export const emptyDraft: Draft = {
   database: "",
   branch: "",
   base: "",
+  startFrom: "",
   account: "",
   runtime: "auto",
   approve: false,

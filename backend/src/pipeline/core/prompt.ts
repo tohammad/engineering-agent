@@ -198,19 +198,24 @@ function clip(text: string, limit = 4000) {
   return `${text.slice(0, limit)}\n[truncated]`;
 }
 
+/** The branch the work is cut from: the run's start point when it has one, otherwise the base its pull request goes into. */
+function startOf(app: Application, scope: PromptContext["scope"], prefix = "") {
+  return scope.startFrom ? `${prefix}${scope.startFrom} (in a repository without that branch: ${describeBases(app, prefix)})` : describeBases(app, prefix);
+}
+
 function sourceControlRules(app: Application, context: PromptContext) {
   const { scope, scm, config } = context;
   const branch = scope.branch;
   const commits = `Commit messages use the format "${app.conventions.commitMessage}", for example "${commitExample(app, scope.stories[0])}".`;
   const shared = `Return ${scm.requestNoun} URLs in the completion report only when one exists. Do not add impact-analysis or pull request markdown inside a product repository.
-Branch from ${describeBases(app)}. Use ${branch} as the branch name. ${commits}`;
+Branch from ${startOf(app, scope)}. Use ${branch} as the branch name. ${commits}`;
   if (scope.localWorkspace && scope.isolated) {
     const checkouts = app.repositories
       .filter((repo) => scope.isolated!.repositories.includes(repo.name))
       .map((repo) => `- ${repo.name}: ${path.join(config.paths.workspaceRoot, repo.path)}`)
       .join("\n");
     const startedFrom = scope.startFrom
-      ? `created from origin/${scope.startFrom} (the story this one builds on; a repository without that branch starts from origin/${app.default_branch}). The work of that story is already on the branch: build on it, do not redo it. The pull request goes to ${describeBases(app)}`
+      ? `created from origin/${scope.startFrom} (a repository without that branch starts from ${describeBases(app, "origin/")}). The work already on it is not part of this run: build on it, do not redo it. The pull request goes to ${describeBases(app)}`
       : `created from origin/${app.default_branch}`;
     return `The repositories are hosted on ${scm.label} (${scm.location}). This run has its own checkout of each repository it changes, in a git worktree that is already on ${branch}, ${startedFrom}:
 ${checkouts}
@@ -227,7 +232,7 @@ ${shared}`;
 ${checkouts}
 Edit those directories in place. Clone with the URLs above only when a repository directory is missing.
 Before switching a repository to ${branch}, run git status. Stash nothing and discard nothing: if the checkout has uncommitted changes that are not yours, stop and report it.
-Fetch origin and create ${branch} from ${describeBases(app, "origin/")}.
+Fetch origin and create ${branch} from ${startOf(app, scope, "origin/")}.
 This run is an agent on this machine.
 ${shared}`;
   }
@@ -276,7 +281,7 @@ In the completion report json, set "implementationSummary" to the one-sentence r
       if (scope.rootCause) {
         return `Fix the bug ${keys} on branch ${branch}. The root cause was found already: read the root cause report in ${relative(scope.rootCause.file)} first.
 Root cause (${scope.rootCause.confidence} confidence): ${scope.rootCause.summary}
-Create the branch from ${describeBases(app)} and commit the fix there even if a pull request cannot be opened.
+Create the branch from ${startOf(app, scope)} and commit the fix there even if a pull request cannot be opened.
 Fix the root cause, not the symptom, and keep the change as small as the cause allows. If the report's proposed fix is wrong once you read the code, fix it properly and say why in implementationSummary.
 Write the regression test first: it must fail without your fix and pass with it. Name the test so it says what the bug was. Do not weaken or delete other tests.
 Fix the same mistake in the other places the report lists, or say why you left them.
@@ -286,7 +291,7 @@ ${prRules}
 The orchestrator writes ${prDocument} from that list. Do not open the ${scm.requestNoun} in this phase.${awsPromptSection(scope.awsEvidence)}`;
       }
       return `Implement the acceptance criteria for ${keys} on branch ${branch}.
-Create that branch from ${describeBases(app)} and commit the code there even if a pull request cannot be opened.
+Create that branch from ${startOf(app, scope)} and commit the code there even if a pull request cannot be opened.
 Add unit tests for new or changed business logic.
 Do not start with a fresh impact analysis document.
 Do not open a ${scm.requestNoun} in this phase.
@@ -307,7 +312,7 @@ Do not weaken or delete tests to force a pass.
 Do not open a ${scm.requestNoun} in this phase.
 Leave the commits on branch ${branch}.`;
     case "pull_request":
-      return `The commits for ${keys} must already be on branch ${branch}, created from ${describeBases(app)}.
+      return `The commits for ${keys} must already be on branch ${branch}, created from ${startOf(app, scope)}. The ${scm.requestNoun} goes into ${describeBases(app)}.
 Push ${branch} to origin in every changed repository with git push -u origin ${branch}.
 ${
   scope.orchestratorOpensPr

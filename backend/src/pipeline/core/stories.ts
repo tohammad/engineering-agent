@@ -149,8 +149,8 @@ async function publishWrittenStory(
   }
   if (!tracker.createIssue) throw new Error(`${tracker.label} cannot create stories.`);
   const workflow = resolveWorkflow(deps.config.workflowConfig, "full");
-  const preferred = [workflow.tracker.story_issue_type, "Story", "User Story"];
-  const created = await tracker.createIssue(projectFor(app, story.projectKey), story.summary, renderStoryMarkdown(story), preferred);
+  const preferred = [...(story.issueType ? [story.issueType] : []), workflow.tracker.story_issue_type, "Story", "User Story"];
+  const created = await tracker.createIssue(projectFor(app, story.projectKey), story.summary, renderStoryMarkdown(story), preferred, story.issueType ? { markdown: true } : undefined);
   const saved = saveWrittenStory(deps.config.paths, { ...story, publishedKey: created.key, updatedAt: new Date().toISOString() });
   log(`Published ${created.key}: ${tracker.browseUrl(created.key)}`);
   log(`Implement it with npm run agent -- ${created.key}, or with --from-story=${saved.id}.`);

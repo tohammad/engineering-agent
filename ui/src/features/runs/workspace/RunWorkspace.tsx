@@ -1,3 +1,4 @@
+import type { BranchChoice } from "../../../shared/ui/BranchFields";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Catalog } from "../../../api";
 import { EventLoader, useNow, useRunEvents } from "../../../shared/hooks";
@@ -25,9 +26,10 @@ interface Props {
   onApprove: (view: RunView) => void;
   onPause: (view: RunView) => void;
   onResume: (view: RunView) => void;
+  onFix: (view: RunView, branches: BranchChoice) => Promise<void>;
 }
 
-export function RunWorkspace({ catalog, view, log, loadEvents, onApprove, onPause, onResume }: Props) {
+export function RunWorkspace({ catalog, view, log, loadEvents, onApprove, onPause, onResume, onFix }: Props) {
   const live = view.status === "running";
   const { events, loaded } = useRunEvents(loadEvents, view.run.storyKey, live);
   const [attemptSeq, setAttemptSeq] = useState<number | undefined>();
@@ -70,7 +72,7 @@ export function RunWorkspace({ catalog, view, log, loadEvents, onApprove, onPaus
       <NowBanner view={view} timeline={timeline} now={now} catalog={catalog} onApprove={() => onApprove(view)} onPause={() => onPause(view)} onResume={() => onResume(view)} />
       <StageRail view={view} timeline={timeline} now={now} selected={stage} onSelect={(id) => { setStage(stage === id ? "" : id); setTab("activity"); }} />
 
-      {view.run.rootCause ? <RootCauseCard storyKey={view.run.storyKey} cause={view.run.rootCause} /> : null}
+      {view.run.rootCause ? <RootCauseCard key={view.run.storyKey} storyKey={view.run.storyKey} applicationId={view.run.applicationId} branch={view.run.branch} cause={view.run.rootCause} onFix={view.run.mode === "investigate-bug" && view.status === "completed" ? (branches) => onFix(view, branches) : undefined} /> : null}
       {view.run.newScenarios?.length ? <NewScenariosCard scenarios={view.run.newScenarios} /> : null}
 
       <div className="grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-5">

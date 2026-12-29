@@ -3,6 +3,7 @@ export * from "./auth";
 export * from "./catalog";
 export * from "./client";
 export * from "./epics";
+export * from "./branches";
 export * from "./logs";
 export * from "./qa";
 export * from "./references";

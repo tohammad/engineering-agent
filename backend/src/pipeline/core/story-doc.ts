@@ -9,6 +9,8 @@ export interface WrittenStory {
   id: string;
   applicationId: string;
   projectKey: string;
+  /** The tracker issue type it is, such as Bug. Left out for a story. */
+  issueType?: string;
   summary: string;
   description: string;
   acceptanceCriteria: string[];
@@ -152,6 +154,7 @@ export function storyFromWritten(story: WrittenStory): Story {
     summary: story.summary,
     description: renderStoryMarkdown(story),
     projectKey: story.projectKey,
+    ...(story.issueType ? { issueType: story.issueType } : {}),
     comments: [],
     subtasks: [],
     local: !published,

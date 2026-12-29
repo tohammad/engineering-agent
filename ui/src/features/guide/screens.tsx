@@ -14,7 +14,7 @@ export const screenGuides: ScreenGuide[] = [
     usage: [
       "Start story takes story keys and starts them with the settings of the full form.",
       "Investigate bug reads the bug, the code, and recent error lines, and writes a root cause. It changes no code.",
-      "Resolve bug does that, then fixes the cause and opens a pull request.",
+      "Resolve bug does that, then fixes the cause and opens a pull request. You can name its branch, and choose the branch it is cut from and the one its pull request goes into.",
       "Review a PR takes a pull request URL, or repository#123, and opens the review screen with it filled in.",
       "Schedule takes story keys and a time, and opens the schedule screen.",
       "Investigate logs takes a question, such as errors in uat in the last hour, and opens the log search with that text.",
@@ -213,6 +213,9 @@ export const screenGuides: ScreenGuide[] = [
       "Codes in this result are the codes found in the loaded lines. Clicking one filters those lines. To ask the provider, add the code under Error codes and search again.",
       "Grouped puts the same failure together. Ids, times, and counts are ignored, so the same error with a different order number or request id is one group. A status such as 504 stays, so 504 and 500 stay apart. A JSON line is titled from its error and its message, not from the container wrapper.",
       "Each group shows the count, the level, the codes, the services, and when it was first and last seen. Copy writes a short note: the title, the count, the window, the services, the codes, and a sample. Open the group to read the lines. A long group shows eight lines, then the rest.",
+      "Investigate, Debug and Fix are on every group, and on a line you open under Lines. Investigate reads the code and writes the root cause. Debug also reproduces the failure on this machine. Fix finds the cause, fixes it with a regression test and opens a pull request. Each opens as a task, where Chat lets you question the finding. When the cause is found, Fix it on the task continues from it.",
+      "A fix lets you name its branch, choose the branch it is cut from, and choose the branch its pull request goes into. Left empty, it is cut from and goes into each repository's own base. A repository without the branch you chose uses its default.",
+      "Before one starts you can add what you know, and create the bug in the tracker. The log lines are masked before they are saved or sent.",
       "Lines lists every loaded line in time order. A service chip on a line selects that service for the next search.",
       "Filter the loaded lines narrows the result you already have. It does not search again.",
       "Changing the services, the codes, or the window leaves the previous lines on screen and says they are from the last search, until you search again.",

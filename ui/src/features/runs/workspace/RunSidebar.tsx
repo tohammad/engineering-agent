@@ -6,6 +6,7 @@ import { RunView, cx, issueUrl } from "../../../shared/lib";
 import { Timeline } from "./timeline";
 import { formatSize } from "../form/context-types";
 import { AtIcon, NoteIcon, PaperclipIcon, PauseIcon, PlayIcon, PullRequestIcon } from "../../../shared/ui/Icons";
+import { BranchChoice, BranchFields, branchProblem, noBranchChoice, useBranches } from "../../../shared/ui/BranchFields";
 import { Markdown } from "../../../shared/ui/Markdown";
 import { ProgressBar } from "./Progress";
 import { Meta } from "./RunParts";
@@ -235,10 +236,26 @@ const confidenceStyle: Record<string, string> = {
 };
 
 /** What a bug investigation found, at the top of the run: the cause, how sure the agent is, the fix, where to look, and the full report. */
-export function RootCauseCard({ storyKey, cause }: { storyKey: string; cause: NonNullable<SavedRun["rootCause"]> }) {
+export function RootCauseCard({ storyKey, applicationId, branch, cause, onFix }: { storyKey: string; applicationId: string; branch: string; cause: NonNullable<SavedRun["rootCause"]>; onFix?: (branches: BranchChoice) => Promise<void> }) {
   const [report, setReport] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [branches, setBranches] = useState(noBranchChoice);
+  const repositories = useBranches(applicationId, choosing);
+  async function fix() {
+    if (!onFix) return;
+    setFixing(true);
+    setError("");
+    try {
+      await onFix(branches);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The fix did not start.");
+    } finally {
+      setFixing(false);
+    }
+  }
   async function open() {
     if (report !== null) return setReport(null);
     setLoading(true);
@@ -271,9 +288,19 @@ export function RootCauseCard({ storyKey, cause }: { storyKey: string; cause: No
           </ul>
         </div>
       ) : null}
-      <button type="button" className="btn btn-secondary mt-3 text-xs" onClick={() => void open()} disabled={loading}>
-        {loading ? "Loading" : report !== null ? "Hide the full report" : "Read the full report"}
-      </button>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {onFix ? <button type="button" className="btn btn-primary text-xs" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} disabled={fixing}>Fix it and open a pull request</button> : null}
+        <button type="button" className="btn btn-secondary text-xs" onClick={() => void open()} disabled={loading}>
+          {loading ? "Loading" : report !== null ? "Hide the full report" : "Read the full report"}
+        </button>
+      </div>
+      {onFix && choosing ? (
+        <div className="mt-3 space-y-3 rounded-xl border border-line bg-surface p-3">
+          <BranchFields value={branches} onChange={setBranches} repositories={repositories} branchDefault={branch} />
+          <button type="button" className="btn btn-primary text-xs" onClick={() => void fix()} disabled={fixing || Boolean(branchProblem(branches, repositories))}>{fixing ? "Starting" : "Start the fix"}</button>
+        </div>
+      ) : null}
+      {onFix ? <p className="field-hint">The fix starts from this root cause, with a regression test first. To question the cause before that, use Chat.</p> : null}
       {error ? <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p> : null}
       {report !== null ? <div className="mt-3 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-surface p-4"><Markdown text={report} className="text-[13px]" /></div> : null}
     </section>

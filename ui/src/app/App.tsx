@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, Catalog, attachReference, fetchReferenceLink, keepInLibrary, loadReferences, RunBrief, SavedRun, ScheduledRun, WrittenStorySummary, clearApplication, clearToken, deleteAttachment, loadCatalog, loadLog, loadMe, signOut, Me, loadRunEvents, loadRuns, loadSchedules, loadStories, loadAdhocList, cancelWork, pauseRun, previewRun, readApplication, readToken, resumeRun, saveApplication, saveToken, scanForSecrets, searchFiles, startRun, uploadAttachment } from "../api";
+import { ApiError, Catalog, attachReference, fetchReferenceLink, keepInLibrary, loadReferences, RunBrief, SavedRun, ScheduledRun, WrittenStorySummary, clearApplication, clearToken, createLogBug, deleteAttachment, loadCatalog, loadLog, loadMe, signOut, Me, loadRunEvents, loadRuns, loadSchedules, loadStories, loadAdhocList, cancelWork, pauseRun, previewRun, readApplication, readToken, resumeRun, saveApplication, saveToken, scanForSecrets, searchFiles, startRun, uploadAttachment } from "../api";
 import type { ContextServices } from "../features/runs/form/context-types";
 import { ApplicationGate, ConnectScreen } from "./ConnectScreen";
 import { CostFlash } from "../features/costs/CostNotice";
@@ -31,6 +31,8 @@ import { Guide } from "../features/guide/Guide";
 import { ScreenHelp } from "../features/guide/screens";
 import { TestData } from "../features/testdata/TestData";
 import { CostNote, runCostNotes, runSecurityNotes } from "../features/costs/costs";
+import type { BranchChoice } from "../shared/ui/BranchFields";
+import type { OnLogBug } from "../features/logs/BugActions";
 import { Investigate } from "../features/logs/Investigate";
 import { Epics } from "../features/epics/Epics";
 import { VoiceLayer } from "../features/voice/VoiceLayer";
@@ -419,21 +421,48 @@ export function App() {
   }
 
   /** The Home box: start these stories now with the settings the full form holds (review, deploy, account), never a write or a resume. */
-  async function startStories(keys: string[], only = "full", acknowledgeSecrets = false, acknowledgeUsage = false) {
+  async function startStories(keys: string[], only = "full", branches?: BranchChoice, acknowledgeSecrets = false, acknowledgeUsage = false) {
     const account = catalog ? accountForStory(catalog, keys[0], draft.account) : draft.account;
-    const quick = { ...draft, account, only, intent: "implement" as const, fromStory: "", stories: keys.join(","), context: "", approve: false, planOnly: false, fresh: false, steps: only === draft.only ? draft.steps : {} };
+    const quick = { ...draft, account, only, intent: "implement" as const, fromStory: "", stories: keys.join(","), context: "", approve: false, planOnly: false, fresh: false, steps: only === draft.only ? draft.steps : {}, ...branches };
     let result;
     try {
       result = await startRun(token, { ...draftBody(quick), stories: keys.join(","), context: "", acknowledgeSecrets, acknowledgeUsage });
     } catch (reason) {
-      if (reason instanceof ApiError && reason.payload.usage) setUsageStop({ error: reason, retry: () => void startStories(keys, only, acknowledgeSecrets, true).then(() => setFlash({ costs: costNotes, security: securityNotes })) });
-      else if (reason instanceof ApiError && (reason.payload.needsConfirmation || reason.payload.blocked)) setSecretsStop({ error: reason, retry: () => void startStories(keys, only, true).then(() => setFlash({ costs: costNotes, security: securityNotes })) });
+      if (reason instanceof ApiError && reason.payload.usage) setUsageStop({ error: reason, retry: () => void startStories(keys, only, branches, acknowledgeSecrets, true).then(() => setFlash({ costs: costNotes, security: securityNotes })) });
+      else if (reason instanceof ApiError && (reason.payload.needsConfirmation || reason.payload.blocked)) setSecretsStop({ error: reason, retry: () => void startStories(keys, only, branches, true).then(() => setFlash({ costs: costNotes, security: securityNotes })) });
       throw reason;
     }
     const ids = result.ids?.length ? result.ids : [result.id];
     setStarted((current) => [...ids.map((id) => ({ id, planOnly: false })), ...current.filter((item) => !ids.includes(item.id))]);
     setLog(`${result.command}\n`);
     openTask(ids[0]);
+  }
+
+  /** Starts a bug run with its own settings, so a merge or deploy left in the full form is never carried into it. */
+  async function startBug(fields: Partial<Draft>, acknowledgeSecrets = false, acknowledgeUsage = false) {
+    let result;
+    try {
+      result = await startRun(token, { ...draftBody({ ...emptyDraft, account: draft.account, ...fields }), acknowledgeSecrets, acknowledgeUsage });
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.payload.usage) setUsageStop({ error: reason, retry: () => void startBug(fields, acknowledgeSecrets, true).catch(() => undefined) });
+      else if (reason instanceof ApiError && (reason.payload.needsConfirmation || reason.payload.blocked)) setSecretsStop({ error: reason, retry: () => void startBug(fields, true, acknowledgeUsage).catch(() => undefined) });
+      throw reason;
+    }
+    const { id, command: line } = result;
+    setStarted((current) => [{ id, planOnly: false }, ...current.filter((item) => item.id !== id)]);
+    setLog(`${line}\n`);
+    openTask(id);
+  }
+
+  const workOnLogError: OnLogBug = async (bug, publish, branches) => {
+    const saved = await createLogBug(token, bug);
+    await startBug({ applicationId: bug.application, fromStory: saved.id, only: saved.only, notes: saved.notes, publish, ...branches });
+  };
+
+  /** Continues an investigated bug into its fix. The run keeps the root cause it found, so that is not looked for again. */
+  function fixBug({ run }: RunView, branches: BranchChoice) {
+    const local = run.storyKey.startsWith("draft-");
+    return startBug({ applicationId: run.applicationId, fromStory: local ? run.storyKey : "", stories: local ? "" : run.storyKey, only: "resolve-bug", ...branches });
   }
 
   async function submit(acknowledgeSecrets = false, acknowledgeUsage = false) {
@@ -787,7 +816,7 @@ export function App() {
           {view === "settings" ? <div className="mx-auto w-full max-w-3xl px-4 py-6"><ScreenHelp onOpen={() => openScreenGuide("settings")} /><Settings token={token} onPreferences={() => setPrefsOpen(true)} isAdmin={me?.admin !== false} /></div> : null}
           {view === "usage" ? <div className="mx-auto w-full max-w-4xl px-4 py-6"><ScreenHelp onOpen={() => openScreenGuide("usage")} /><Usage token={token} /></div> : null}
           {view === "guide" ? <div className="mx-auto w-full max-w-4xl px-4 py-6"><Guide token={token} /></div> : null}
-          {view === "logs" ? <div className="mx-auto w-full max-w-6xl px-4 py-6"><Investigate key={logsSeed} catalog={catalog} token={token} initialText={logsSeed} applicationId={workingApp} onOpenGuide={() => openScreenGuide("logs")} /></div> : null}
+          {view === "logs" ? <div className="mx-auto w-full max-w-6xl px-4 py-6"><Investigate key={logsSeed} catalog={catalog} token={token} initialText={logsSeed} applicationId={workingApp} onOpenGuide={() => openScreenGuide("logs")} onBug={workOnLogError} /></div> : null}
           {view === "schedule" ? <Schedules catalog={catalog} token={token} onChanged={refreshScheduled} onOpenGuide={() => openScreenGuide("schedule")} /> : null}
 
           {view === "tasks" ? (
@@ -814,6 +843,7 @@ export function App() {
                 onApprove={approve}
                 onPause={(item) => void controlRun(item, "pause")}
                 onResume={(item) => void controlRun(item, "resume")}
+                onFix={fixBug}
                 onNewRun={() => showView("home")}
                 loadEvents={loadEvents}
                 expanded={false}
@@ -836,6 +866,7 @@ export function App() {
                   onApprove={approve}
                   onPause={(item) => void controlRun(item, "pause")}
                   onResume={(item) => void controlRun(item, "resume")}
+                onFix={fixBug}
                   onClose={() => showView("home")}
                 />
               ) : (
