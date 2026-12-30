@@ -10,6 +10,7 @@ An orchestrator that drives an AI coding agent (Claude or Cursor) through the wh
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
+[![Solidity](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity&logoColor=white)](contracts/)
 ![Tests](https://img.shields.io/badge/tests-876%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
