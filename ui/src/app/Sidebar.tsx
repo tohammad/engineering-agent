@@ -5,13 +5,13 @@ import { RunView, cx, statusMeta, whenText } from "../shared/lib";
 import { TaskRow, etaText, healthDot } from "../shared/work";
 import { assistantShortcut } from "../features/voice/speech";
 import { useT } from "../shared/preferences";
-import { ChevronIcon, TagIcon, InfoIcon, TimelineIcon, ActivityIcon, GearIcon, BugIcon, SparklesIcon, ClockIcon, FlaskIcon, ListIcon, LogoMark, LogoutIcon, PlusIcon, PullRequestIcon, SearchIcon, SidebarIcon, TicketIcon, WrenchIcon, ListChecksIcon, BranchIcon, ShieldIcon, PaletteIcon, TerminalIcon, UploadIcon, StreamIcon } from "../shared/ui/Icons";
+import { ChevronIcon, TagIcon, InfoIcon, TimelineIcon, ActivityIcon, GearIcon, BugIcon, SparklesIcon, ClockIcon, FlaskIcon, ListIcon, LogoMark, LogoutIcon, PlusIcon, PullRequestIcon, SearchIcon, SidebarIcon, TicketIcon, WrenchIcon, ListChecksIcon, BranchIcon, BlocksIcon, ShieldIcon, PaletteIcon, TerminalIcon, UploadIcon, StreamIcon } from "../shared/ui/Icons";
 
 export type { View } from "./hash";
 import type { View } from "./hash";
 import { RunTypeBadge } from "../shared/runType";
 
-const allNav: Array<{ id: "tasks" | "policies" | "labels" | "about" | "roadmap" | "uiaudit" | "uiverify" | "design" | "epics" | "refine" | "adhoc" | "data" | "privacy" | "story" | "investigate" | "resolve" | "review" | "qa" | "schedule" | "logs" | "deploy" | "services" | "commands" | "traces" | "timesheet" | "kafka" | "testkits"; label: MessageKey; icon: ReactNode }> = [
+const allNav: Array<{ id: "tasks" | "policies" | "labels" | "about" | "roadmap" | "uiaudit" | "uiverify" | "design" | "epics" | "refine" | "adhoc" | "data" | "privacy" | "story" | "investigate" | "resolve" | "review" | "qa" | "schedule" | "logs" | "deploy" | "services" | "commands" | "traces" | "timesheet" | "kafka" | "testkits" | "receipts"; label: MessageKey; icon: ReactNode }> = [
   { id: "tasks", label: "nav.allTasks", icon: <ActivityIcon size={16} /> },
   { id: "roadmap", label: "nav.roadmap", icon: <TimelineIcon size={16} /> },
   { id: "epics", label: "nav.epics", icon: <ListIcon size={16} /> },
@@ -33,6 +33,7 @@ const allNav: Array<{ id: "tasks" | "policies" | "labels" | "about" | "roadmap" 
   { id: "kafka", label: "nav.kafka", icon: <StreamIcon size={16} /> },
   { id: "testkits", label: "nav.testKits", icon: <ListChecksIcon size={16} /> },
   { id: "traces", label: "nav.traces", icon: <TimelineIcon size={16} /> },
+  { id: "receipts", label: "nav.receipts", icon: <BlocksIcon size={16} /> },
   { id: "schedule", label: "nav.schedule", icon: <ClockIcon size={16} /> },
   { id: "timesheet", label: "nav.timesheet", icon: <ClockIcon size={16} /> },
   { id: "logs", label: "nav.investigateLogs", icon: <SearchIcon size={16} /> },

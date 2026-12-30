@@ -27,6 +27,7 @@ export * from "./workspaces";
 export * from "./services";
 export * from "./commands";
 export * from "./kafka";
+export * from "./receipts";
 export * from "./testKits";
 export * from "./traces";
 export * from "./timesheet";

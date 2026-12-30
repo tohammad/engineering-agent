@@ -12,7 +12,7 @@ An open-source AI engineering orchestration platform. It drives a coding agent (
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity&logoColor=white)](contracts/)
 [![Hedera](https://img.shields.io/badge/Hedera-optional-222222?logo=hedera&logoColor=white)](#blockchain-proof-and-payment-optional)
-![Tests](https://img.shields.io/badge/tests-947%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-949%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ![The Engineering Agent console](docs/screenshots/home.png)
@@ -97,6 +97,10 @@ flowchart LR
 | **What stays private** | Everything. No story, name, code or link is published | Nothing. Issue links, addresses and amounts are public |
 | **What it does not prove** | That the record was true when it was made, or that the code is good | That the maintainer is fair |
 | **Status** | Off by default. Tried on testnet | Separate package. Tried on testnet. **Not audited** |
+
+The console has a **Blockchain receipts** page that lists the receipts of your runs, links each to its message on the ledger, and verifies any receipt file you are given.
+
+![Verifying a delivery receipt in the console](docs/screenshots/receipts.png)
 
 The two also work together: a maintainer can ask for a receipt with a pull request and verify it before releasing the reward. The coding agent has no part in either: the ledger key is hidden from it, and it never calls the contract.
 
@@ -229,7 +233,7 @@ workspace/
 |---|---|
 | Backend (TypeScript) | ~49k lines |
 | Console (React) | ~23k lines |
-| Tests | 947 tests in 112 files, on Node's built-in test runner |
+| Tests | 949 tests in 112 files, on Node's built-in test runner |
 | Smart contract tests | 12 Foundry tests, including 1,000 random cases and 8,192 random calls, plus the command line on a local chain |
 | Runtime dependencies (backend) | 5 |
 

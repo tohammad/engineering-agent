@@ -18,6 +18,9 @@ export interface ReceiptSettings {
 
 const entityId = /^\d+\.\d+\.\d+$/;
 
+/** True for a Hedera topic or account, such as 0.0.12345. */
+export const isLedgerId = (text: string) => entityId.test(text);
+
 /** Reads `receipts:` in agent.yaml. A mistake is an error only when receipts are on. */
 export function normalizeReceipts(raw: Record<string, unknown> | undefined, applicationIds: string[]): ReceiptSettings {
   const text = (name: string) => String(raw?.[name] ?? "").trim();

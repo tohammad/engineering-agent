@@ -96,6 +96,7 @@ pipeline/receipts/receipt.ts     the receipt's contents and its fingerprint
 pipeline/receipts/verify.ts      the checks
 pipeline/receipts/index.ts       issueReceipt, called when a run finishes; publishReceipt
 interfaces/cli/receipt.ts        npm run receipt
+features/receipts/index.ts       the receipts the console lists
 ```
 
 The Hedera SDK is an optional dependency, loaded only when something is published. The private key stays with the orchestrator: every `HEDERA_*` variable is removed from the environment of the coding agent and of the tests, so an agent cannot publish a receipt.
@@ -182,6 +183,8 @@ VERIFIED
 ```
 
 It exits with 0 when every check passes and 1 otherwise, so it can be used in a script.
+
+The console does the same on its **Blockchain receipts** page (`#receipts`). It lists the receipts of the runs you may see, checks each one against the ledger, and checks a receipt file someone gave you. Documents such as the release report are checked only by the command.
 
 **Always take the topic from the issuer, not from the file.** Someone who altered a receipt could publish the altered one to a topic of their own and write that topic in the file. The command never uses the topic in the file for this reason.
 

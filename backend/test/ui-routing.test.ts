@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hashForView, taskFromHash, viewFromHash } from "../../ui/src/app/hash.ts";
 
-const screens = ["home", "policies", "tasks", "review", "schedule", "logs", "form", "guide", "scenarios", "epics", "usage", "settings", "qa", "refine", "adhoc", "data", "privacy", "uiaudit", "design", "roadmap", "about", "timesheet", "deploy", "kafka"] as const;
+const screens = ["home", "policies", "tasks", "review", "schedule", "logs", "form", "guide", "scenarios", "epics", "usage", "settings", "qa", "refine", "adhoc", "data", "privacy", "uiaudit", "design", "roadmap", "about", "timesheet", "deploy", "kafka", "receipts"] as const;
 
 test("every screen has an address that opens the same screen, so Back, Forward, a reload and a pasted link all land where the person was", () => {
   for (const view of screens) assert.equal(viewFromHash(hashForView(view)), view, `${view} -> ${hashForView(view)}`);

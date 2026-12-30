@@ -75,8 +75,12 @@ export function canonicalJson(value: unknown): string {
 }
 
 export function readReceiptFile(file: string): ReceiptFile {
-  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as ReceiptFile;
-  if (parsed?.receipt?.version !== 1) throw new Error(`${file} is not a delivery receipt.`);
+  return asReceiptFile(JSON.parse(fs.readFileSync(file, "utf8")), file);
+}
+
+export function asReceiptFile(content: unknown, name: string): ReceiptFile {
+  const parsed = content as ReceiptFile | undefined;
+  if (parsed?.receipt?.version !== 1) throw new Error(`${name} is not a delivery receipt.`);
   return parsed;
 }
 

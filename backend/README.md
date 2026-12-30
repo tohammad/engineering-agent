@@ -316,6 +316,8 @@ npm run typecheck
 | GET | `/api/logs` | `?app=<id>&env=dev&view=error&minutes=60&q=&groups=` | CloudWatch lines for that environment. `view` is `all`, `error`, `warn`, `memory`, or `gateway_timeout`. `env` is `dev`, `uat`, or `prod` |
 | GET | `/api/branches` | `?app=<id>` | Each repository's base and its branches on origin |
 | POST | `/api/logs/bug` | `{ application, mode, title, environment, provider, count, firstSeen, lastSeen, services, codes, lines, note? }` | Saves a failure found in the logs as a bug, with the lines masked. `mode` is `investigate`, `debug` or `fix`. Returns `{ id, only, notes }` to start with `POST /api/runs` as `fromStory` |
+| GET | `/api/receipts` | | Whether delivery receipts are on, the network and topic, and the receipts of the runs you may see |
+| POST | `/api/receipts/verify` | `{ file, topicId, network }` | Checks a receipt's contents against the public ledger. `topicId` is the issuer's, never read from the file |
 | GET | `/api/kafka` | | The application's Kafka clusters (no addresses or secrets; `ready` and `missing` tell what backend/.env lacks) and its topic notes |
 | GET | `/api/kafka/overview` | `?cluster=&fresh=1` | Brokers, topics (messages, partitions, replication, lag) and consumer groups. Kept 10 s unless `fresh=1` |
 | GET | `/api/kafka/topic` | `?cluster=&topic=` | A topic's partitions and offsets, settings, and every group's committed offset and lag per partition |

@@ -18,6 +18,8 @@ export async function verifyReceipt(file: ReceiptFile, options: { topicId: strin
   const add = (ok: boolean, text: string) => checks.push({ ok, text });
 
   if (!file.published) add(false, "The receipt was never published.");
+  // The number goes into the reader's address, where text such as "../../0.0.666/messages/1" would lead to another topic.
+  else if (!Number.isSafeInteger(file.published.sequenceNumber) || file.published.sequenceNumber < 1) add(false, "The receipt's message number is not a number.");
   else {
     const number = file.published.sequenceNumber;
     const message = await reader.message(topicId, number);

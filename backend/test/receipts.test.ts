@@ -8,11 +8,12 @@ import type { LedgerReader } from "../src/connectors/ledger/types.js";
 import type { ScmProvider } from "../src/connectors/scm/types.js";
 import { parseArgs } from "../src/interfaces/cli/args.js";
 import { runOrchestrator } from "../src/pipeline/core/orchestrator.js";
-import { loadState } from "../src/pipeline/core/state.js";
+import { receiptRoutes } from "../src/interfaces/server/routes/receipts.js";
+import { loadState, saveState } from "../src/pipeline/core/state.js";
 import { publishReceipt } from "../src/pipeline/receipts/index.js";
-import { fingerprint, readReceiptFile, ReceiptFile } from "../src/pipeline/receipts/receipt.js";
+import { fingerprint, readReceiptFile, ReceiptFile, writeReceiptFile } from "../src/pipeline/receipts/receipt.js";
 import { verifyReceipt } from "../src/pipeline/receipts/verify.js";
-import { impactAnalysisFile } from "../src/platform/config/paths.js";
+import { impactAnalysisFile, receiptFile } from "../src/platform/config/paths.js";
 import { childEnvironment } from "../src/platform/config/env.js";
 import { normalizeReceipts, ReceiptSettings } from "../src/platform/receipts/settings.js";
 import { deps, fakeAgent, fakeTracker, shippedConfig, stageSubtasks, story, workspaceConfig } from "./helpers.js";
@@ -167,4 +168,49 @@ test("the Hedera reader decodes a mirror node message, and the key never reaches
   assert.equal(await reader.restricted("0.0.500"), false);
   assert.ok(seen.every((url) => url.startsWith("https://mainnet-public.mirrornode.hedera.com/api/v1/topics/0.0.500")));
   assert.deepEqual(childEnvironment({ HEDERA_OPERATOR_KEY: "secret", PATH: "/bin" }), { PATH: "/bin" });
+});
+
+test("a receipt cannot point the reader at another topic through its message number", async () => {
+  const receipt = { version: 1, stories: [], documents: [] } as never;
+  // The mirror node address "topics/0.0.500/messages/../../0.0.666/messages/1" is topic 0.0.666's.
+  const answer = async (url: unknown) =>
+    new URL(String(url)).pathname.endsWith("/topics/0.0.666/messages/1")
+      ? Response.json({ message: Buffer.from(fingerprint(receipt)).toString("base64"), consensus_timestamp: "1767225600.0" })
+      : Response.json({ submit_key: {} });
+  const forged = { receipt, published: { sequenceNumber: "../../0.0.666/messages/1", transactionId: "", network: "testnet", topicId: on.topicId } } as never;
+  const checks = await verifyReceipt(forged, { topicId: on.topicId, reader: hederaReader("testnet", answer as typeof fetch) });
+  assert.equal(checks.every((check) => check.ok), false);
+});
+
+test("the console lists a person's own receipts and verifies one only against a topic given to it", async () => {
+  const ledger = memoryLedger();
+  const { config, cleanup } = workspaceConfig();
+  try {
+    const receipt = (key: string) => ({ version: 1, nonce: key, createdAt: "2026-01-01T00:00:00.000Z", stories: [{ key, summary: "" }], documents: [] }) as never;
+    for (const [key, owner] of [["ACME-1", "ada@acme.test"], ["ACME-2", "bob@acme.test"], ["ACME-3", undefined]] as const) {
+      saveState(config.paths.stateDir, { storyKey: key, storyKeys: [key], launch: { startedBy: owner }, pullRequests: [] } as never);
+      const file = receiptFile(config.paths, key, "2026-01-01T00:00:00.000Z");
+      writeReceiptFile(file, { receipt: receipt(key) });
+      await publishReceipt(file, on, ledger);
+    }
+    fs.writeFileSync(path.join(config.paths.outputs.releases, "ACME-1", "RECEIPT_broken.json"), "{");
+
+    const call = async (method: string, pathname: string, body: unknown = {}, admin = false) => {
+      let answer: any;
+      const ctx = { config: { ...config, receipts: on }, send: (_: unknown, status: number, payload: object) => void (answer = { status, ...payload }), readBody: async () => body, principalOf: () => ({ id: "ada@acme.test", admin }) } as never;
+      assert.equal(await receiptRoutes(ctx, { method } as never, {} as never, new URL(`http://x${pathname}`), () => ledger.reader), true);
+      return answer;
+    };
+    const mine = await call("GET", "/api/receipts");
+    assert.deepEqual(mine.receipts.map((item: any) => item.key), ["ACME-1"]);
+    assert.equal(mine.receipts[0].fingerprint, ledger.messages[0]);
+    assert.equal((await call("GET", "/api/receipts", {}, true)).receipts.length, 3);
+
+    const file = mine.receipts[0].file;
+    assert.equal((await call("POST", "/api/receipts/verify", { file, topicId: on.topicId, network: "testnet" })).verified, true);
+    assert.equal((await call("POST", "/api/receipts/verify", { file: { ...file, receipt: { ...file.receipt, branch: "other" } }, topicId: on.topicId })).verified, false);
+    for (const bad of [{ file }, { file, topicId: "0.0.5/../6" }, { file: {}, topicId: on.topicId }, { file, topicId: on.topicId, network: "evil.example" }]) assert.equal((await call("POST", "/api/receipts/verify", bad)).status, 400);
+  } finally {
+    cleanup();
+  }
 });
