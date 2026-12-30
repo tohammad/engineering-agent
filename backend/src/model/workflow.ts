@@ -69,6 +69,8 @@ export interface Workflow {
   create_integration_testing_subtask: boolean;
   create_pr: boolean;
   tracker_updates: boolean;
+  /** False: this run posts no comment on its stories, whatever the installation's settings say. */
+  tracker_comments?: boolean;
   gates: WorkflowGates;
   delivery: WorkflowDelivery;
   tracker: TrackerWorkflowSettings;

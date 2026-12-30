@@ -225,7 +225,7 @@ test("a run can tick and untick single steps and sub-tasks of its mode", () => {
 
   // A quick change: only the code, its unit tests and a pull request, with no sub-tasks.
   const quick = stepsOf(
-    resolveWorkflow(workflowConfig, "full", ["impact-analysis", "developer-testing", "integration-testing", "impact-analysis-subtask", "development-subtask", "developer-testing-subtask", "integration-testing-subtask"], {}, {})
+    resolveWorkflow(workflowConfig, "full", ["impact-analysis", "developer-testing", "integration-testing", "impact-analysis-subtask", "development-subtask", "developer-testing-subtask", "integration-testing-subtask", "tracker-comments", "tracker-updates"], {}, {})
   );
   assert.deepEqual(
     Object.entries(quick).filter(([, on]) => on).map(([name]) => name),

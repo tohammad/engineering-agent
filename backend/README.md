@@ -266,7 +266,7 @@ npm run agent -- --from-story=draft-customers-can-export-invoices
 npm run agent -- --from-story=draft-customers-can-export-invoices --publish
 npm run agent -- PROJ-123                                   # full workflow
 npm run agent -- PROJ-123 --base=feature/checkout-redesign
-npm run agent -- PROJ-123 --only=analysis                   # or code-only, integration, manual-subtasks
+npm run agent -- PROJ-123 --only=analysis                   # or pr-only, code-only, integration, manual-subtasks
 npm run agent -- PROJ-123 --only=integration                # only integration testing, on the story's existing branch
 npm run agent -- PROJ-123 --skip=integration-testing
 npm run agent -- PROJ-123 --skip=impact-analysis-subtask
@@ -316,6 +316,9 @@ npm run typecheck
 | GET | `/api/logs` | `?app=<id>&env=dev&view=error&minutes=60&q=&groups=` | CloudWatch lines for that environment. `view` is `all`, `error`, `warn`, `memory`, or `gateway_timeout`. `env` is `dev`, `uat`, or `prod` |
 | GET | `/api/branches` | `?app=<id>` | Each repository's base and its branches on origin |
 | POST | `/api/logs/bug` | `{ application, mode, title, environment, provider, count, firstSeen, lastSeen, services, codes, lines, note? }` | Saves a failure found in the logs as a bug, with the lines masked. `mode` is `investigate`, `debug` or `fix`. Returns `{ id, only, notes }` to start with `POST /api/runs` as `fromStory` |
+| GET | `/api/sequences` | | Your sequences: stories built one after another, with where each stands |
+| POST | `/api/sequences` | a run request, plus `stack` and `at` | Builds the stories in the order given. `stack` (default true) starts each from the branch of the one before; `at` starts them later |
+| POST | `/api/sequences/<id>/<action>` | `{ key }` for `skip` | `pause`, `resume`, `stop`, or `skip` a story |
 | GET | `/api/receipts` | | Whether delivery receipts are on, the network and topic, and the receipts of the runs you may see |
 | POST | `/api/receipts/verify` | `{ file, topicId, network }` | Checks a receipt's contents against the public ledger. `topicId` is the issuer's, never read from the file |
 | GET | `/api/kafka` | | The application's Kafka clusters (no addresses or secrets; `ready` and `missing` tell what backend/.env lacks) and its topic notes |

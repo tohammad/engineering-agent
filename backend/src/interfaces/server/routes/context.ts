@@ -42,6 +42,10 @@ export interface ServerContext {
   roadmaps?: import("../../../features/roadmap/index.js").Roadmaps;
   /** An epic's stories delivered one after another as a stack of pull requests. Absent when the intake is off. */
   epicRuns?: import("../../../features/epic-runs/index.js").EpicRuns;
+  /** Stories built one after another, without an epic. */
+  sequences: import("../../../features/sequences/index.js").Sequences;
+  /** Reads a run request and refuses one that could not be started. */
+  checkRun: (body: Record<string, unknown>) => import("../../../types.js").CliOptions;
   /** UI design audits against the design system. */
   uiAudit?: import("../../../features/ui-audit/index.js").UiAuditRuns;
   /** Live UI tests that fix what they find in a loop and open a pull request. */

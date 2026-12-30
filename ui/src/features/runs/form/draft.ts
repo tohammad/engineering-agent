@@ -15,8 +15,8 @@ export interface Draft {
   context: string;
   only: string;
   pr: string;
-  /** sequence runs several stories one after another. parallel starts each on its own. */
-  order: "sequence" | "parallel";
+  /** sequence starts several stories as one request. stack builds them strictly one after another, each on the one before. parallel starts each on its own. */
+  order: "sequence" | "stack" | "parallel";
   /** Tracker tool id, or "off". Empty until an application is chosen. */
   tracker: string;
   /** Source control tool id, such as bitbucket or codecommit. */

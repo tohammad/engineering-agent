@@ -48,7 +48,7 @@ export async function prepareRun(options: CliOptions, deps: OrchestratorDeps): P
   const prepared = await prepareStories(options, deps, log);
   const stories = prepared.stories;
   const context = prepared.context;
-  const tracker = prepared.tracker;
+  let tracker = prepared.tracker;
   const localStory = prepared.local;
   if (localStory) {
     log(
@@ -78,6 +78,10 @@ export async function prepareRun(options: CliOptions, deps: OrchestratorDeps): P
     gates: options.gates,
   }), resolved);
   if (options.writeStory) workflow.story_writing = true;
+  if (workflow.tracker_comments === false) {
+    deps = { ...deps, tracker: withoutComments(deps.tracker) };
+    tracker = withoutComments(tracker);
+  }
   if (localStory || prepared.tools.tracker === "off") muteTracker(workflow);
   const delivery = options.delivery ?? noDelivery;
   const environment = delivery.deployEnv ? resolveEnvironment(resolved, delivery.deployEnv) : undefined;
@@ -259,6 +263,11 @@ function logRunSetup(log: (message: string) => void, s: SetupSummary) {
       );
     }
   }
+}
+
+/** The tracker for a run that must not comment. Several stages comment, so it is stopped here, once for all of them. */
+function withoutComments(tracker: TrackerDeps): TrackerDeps {
+  return { ...tracker, addComment: async () => {}, addRichComment: undefined, upsertProgress: undefined };
 }
 
 /** Stops a run that asked for a deploy, review, or merge that cannot work, before any stage starts. */

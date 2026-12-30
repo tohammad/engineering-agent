@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { Catalog, createSchedule, readApplication, startPrReview } from "../../api";
+import { Catalog, createSchedule, createSequence, readApplication, startPrReview } from "../../api";
 import { runCostNotes, type CostNote } from "../costs/costs";
 import type { MessageKey } from "../../i18n/locales/en";
 import { useT } from "../../shared/preferences";
 import { Dashboard, NeedsYou } from "./Dashboard";
 import { CostNotice } from "../costs/CostNotice";
 import { SecurityNotice } from "../security/SecurityNotice";
+import { HowFar, readHowFar } from "../../shared/ui/HowFar";
 import { BranchChoice, BranchFields, branchProblem, noBranchChoice, useBranches } from "../../shared/ui/BranchFields";
 import { RunView, accountForStory, applicationFor, cx, keyExamples, keyRegExp, localInputValue, readKeys, statusMeta } from "../../shared/lib";
 import { BugIcon, ClockIcon, PullRequestIcon, SearchIcon, SendIcon, Spinner, TicketIcon, WrenchIcon } from "../../shared/ui/Icons";
@@ -70,6 +71,7 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [branches, setBranches] = useState(noBranchChoice);
+  const [only, setOnly] = useState(readHowFar);
   const box = useRef<HTMLTextAreaElement>(null);
   const pattern = keyRegExp(catalog);
   // So that "proj 123", as speech recognition writes it, becomes PROJ-123.
@@ -121,7 +123,7 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
         if (problem) return setError(problem);
         const wrongBranch = mode === "resolve" ? sharedName || branchProblem(branches, repositories) : "";
         if (wrongBranch) return setError(wrongBranch);
-        await onStartStories(keys, mode === "investigate" ? "investigate-bug" : mode === "resolve" ? "resolve-bug" : undefined, mode === "resolve" ? branches : undefined);
+        await onStartStories(keys, mode === "investigate" ? "investigate-bug" : mode === "resolve" ? "resolve-bug" : only, mode === "resolve" ? branches : undefined);
         onStarted();
         setText("");
         setBranches(noBranchChoice);
@@ -130,7 +132,10 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
         if (problem) return setError(problem);
         const date = new Date(when);
         if (Number.isNaN(date.getTime())) return setError("Pick a date and time.");
-        await createSchedule(token, { stories: keys.join(","), at: date.toISOString() });
+        const later = { stories: keys.join(","), only, at: date.toISOString() };
+        // Several stories are built one after another, each on the one before.
+        if (keys.length > 1) await createSequence(token, { ...later, stack: true });
+        else await createSchedule(token, later);
         onStarted();
         setText("");
         onGo("schedule", "");
@@ -208,6 +213,7 @@ export function Home({ seed, catalog, token, mode, onMode, tasks, onStartStories
           ) : (
             <span />
           )}
+          {mode === "story" || mode === "schedule" ? <HowFar catalog={catalog} value={only} onChange={setOnly} className="min-w-0 rounded-md border border-line bg-subtle px-2 py-1 text-xs text-ink" /> : null}
           <span className="ms-auto flex items-center gap-2">
             <MicButton label={t("home.speak")} onText={(spoken) => setText((current) => joinText(current, mode === "story" || mode === "investigate" || mode === "resolve" || mode === "schedule" ? normalizeKeys(spoken, prefixes) : spoken))} />
             <button type="submit" disabled={busy} aria-label={t("home.send")} className="btn btn-primary size-9 shrink-0 rounded-full p-0">

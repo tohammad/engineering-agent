@@ -30,6 +30,7 @@ const modeLabels: Record<string, string> = {
   story: "Story only",
   "investigate-bug": "Investigate bug",
   "resolve-bug": "Resolve bug",
+  "pr-only": "Pull request only",
 };
 
 export function consoleCatalog(runtime: Runtime) {
@@ -47,6 +48,7 @@ export function consoleCatalog(runtime: Runtime) {
     deploy: `Deploys a branch that is already pushed to the environment you choose in Review, merge, and deploy. Changes no code.`,
     "investigate-bug": `Reads the bug, the code, and the logs, and writes a root cause report: what is wrong, why, where in the code, how to reproduce it, and how to fix it. Changes no code.`,
     "resolve-bug": `Finds the root cause (with the report), then fixes it with a regression test, runs the related tests, and opens a pull request that carries the report.`,
+    "pr-only": `Writes the code and its unit tests and opens the pull request. No analysis, sub-tasks or comments: nothing is written to ${tracker.label}. You review, merge and deploy.`,
     "manual-subtasks": `Runs the full workflow and writes subtask files locally. Does not create the subtasks in ${tracker.label}.`,
   };
   const modeIds = ["full", ...Object.keys(config.workflowConfig.commands ?? {}), "deploy"].filter((id, index, all) => all.indexOf(id) === index);

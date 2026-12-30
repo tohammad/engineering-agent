@@ -12,7 +12,7 @@ An open-source AI engineering orchestration platform. It drives a coding agent (
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity&logoColor=white)](contracts/)
 [![Hedera](https://img.shields.io/badge/Hedera-optional-222222?logo=hedera&logoColor=white)](#blockchain-proof-and-payment-optional)
-![Tests](https://img.shields.io/badge/tests-949%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-956%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ![The Engineering Agent console](docs/screenshots/home.png)
@@ -64,6 +64,7 @@ Every stage writes its output to the ticket and to a document you can read, so t
 | 🔍 **Independent PR review** | Reviews any pull request on Bitbucket, GitHub, GitLab or CodeCommit and rates it. A second opinion can come from a different engine. You choose which findings to post as comments. |
 | 🐛 **Bug investigation** | Finds a root cause from the code and the Datadog or CloudWatch logs, without changing anything, and says how confident it is. It can then fix the bug with a regression test. Start from a ticket, or from any error in a log search, and choose the branch to cut from and the one to target. |
 | 📚 **Epics to stacked PRs** | Turns a requirements document into epics and stories, then builds an epic as a linear stack of pull requests. |
+| 🧩 **As much or as little as you want** | Build a few stories in sequence, each on the one before, with no epic needed. Take the full workflow, or only the code, its unit tests and a pull request, with nothing written to the tracker. |
 | ⏱️ **Runs on its own** | Picks up stories from a Jira status or label, follows a schedule with quiet hours, and runs several stories at once through a bounded work queue. |
 | 🛡️ **Policy per application** | Ticket formats, review strictness, masking rules, security checks and UI-audit rules live in each application's config, not in the code. |
 | 🧾 **Verifiable delivery receipts (optional)** | Publishes a fingerprint of each finished run's record to Hedera, so a client or auditor can check that the record was not changed since. Off by default. [More](#blockchain-proof-and-payment-optional) |
@@ -233,7 +234,7 @@ workspace/
 |---|---|
 | Backend (TypeScript) | ~49k lines |
 | Console (React) | ~23k lines |
-| Tests | 949 tests in 112 files, on Node's built-in test runner |
+| Tests | 956 tests in 113 files, on Node's built-in test runner |
 | Smart contract tests | 12 Foundry tests, including 1,000 random cases and 8,192 random calls, plus the command line on a local chain |
 | Runtime dependencies (backend) | 5 |
 

@@ -37,13 +37,17 @@ const skipAliases: Record<string, string> = {
   pr: "create_pr",
   "tracker-updates": "tracker_updates",
   "jira-updates": "tracker_updates",
+  "tracker-comments": "tracker_comments",
+  "jira-comments": "tracker_comments",
 };
 
 /** The steps a person can switch on or off for one run, by the names --with and --skip take. */
 export const runSteps = ["impact-analysis", "test-design", "development", "unit-tests", "developer-testing", "integration-testing", "test-kit", "pr"] as const;
 /** The tracker sub-task of each step, also by its --with/--skip name. */
 export const runSubtaskSteps = ["impact-analysis-subtask", "development-subtask", "developer-testing-subtask", "integration-testing-subtask"] as const;
-const stepNames: readonly string[] = [...runSteps, ...runSubtaskSteps];
+/** What else a run writes to the tracker, by --with/--skip name: its comments, and its status, dates and fields. */
+export const runTrackerSteps = ["tracker-comments", "tracker-updates"] as const;
+const stepNames: readonly string[] = [...runSteps, ...runSubtaskSteps, ...runTrackerSteps];
 
 export function isStepName(name: string) {
   return stepNames.includes(name);
@@ -51,7 +55,8 @@ export function isStepName(name: string) {
 
 /** Which steps and sub-tasks a resolved workflow has on, so the console can show them as ticked. */
 export function stepsOf(workflow: Workflow): Record<string, boolean> {
-  return Object.fromEntries(stepNames.map((name) => [name, (workflow as unknown as Record<string, unknown>)[skipAliases[name]] === true]));
+  const on = { tracker_comments: true, ...workflow } as unknown as Record<string, unknown>;
+  return Object.fromEntries(stepNames.map((name) => [name, on[skipAliases[name]] === true]));
 }
 
 export function resolveWorkflow(
@@ -114,12 +119,13 @@ export function resolveWorkflow(
   // A stage a run switches on (--with=test-design) is applied before the stages it leaves out, so --skip wins.
   for (const name of overrides.enables ?? []) {
     const key = skipAliases[name] ?? name;
-    if (key in base || key === "test_design" || key === "test_kit") (base as Record<string, boolean>)[key] = true;
+    if (key in base || key === "test_design" || key === "test_kit" || key === "tracker_comments") (base as Record<string, boolean>)[key] = true;
   }
   for (const skip of skips) {
     const key = skipAliases[skip] ?? skip;
-    if (key in base) (base as Record<string, boolean>)[key] = false;
+    if (key in base || key === "tracker_comments") (base as Record<string, boolean>)[key] = false;
   }
+  if (base.tracker_comments === false) Object.assign(tracker, { add_comments: false, live_progress: false });
 
   base.bug_investigation = base.bug_investigation === true;
   for (const key of workflowKeys) {
@@ -164,6 +170,8 @@ const builtInCommands: Record<string, Record<string, boolean>> = {
   "investigate-bug": { ...noStages, bug_investigation: true },
   // Find the root cause, fix it with a regression test, and open the pull request.
   "resolve-bug": { ...noStages, bug_investigation: true, development: true, unit_tests: true, integration_testing: true, create_pr: true },
+  // The code, its unit tests and a pull request. Nothing is written to the tracker; a person does the rest.
+  "pr-only": { ...noStages, development: true, unit_tests: true, create_pr: true, tracker_updates: false, tracker_comments: false },
 };
 
 export function normalizeWorkflowConfig(raw: any): RawWorkflow {

@@ -54,6 +54,7 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
   const several = storyKeys.length > 1;
   const sharedPullRequest = draft.pr === "one";
   const together = several && !sharedPullRequest && draft.order === "parallel";
+  const stacked = several && !sharedPullRequest && draft.order === "stack";
   const owners = storyKeys.map((key) => {
     const project = key.replace(/-[^-]*$/, "");
     return catalog.applications.find((item) => item.projects.some((name) => name.toUpperCase() === project));
@@ -162,7 +163,7 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
         : several && together
           ? `Start ${storyKeys.length} stories at the same time`
           : several && !sharedPullRequest
-            ? `Start ${storyKeys.length} stories, one at a time`
+            ? `Start ${storyKeys.length} stories${stacked ? " in sequence" : ""}`
             : several
               ? `Start ${storyKeys.length} stories`
               : "Start run";
@@ -318,10 +319,17 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to run them">
                 <OptionCard
                   name="order"
-                  checked={!together}
+                  checked={stacked}
+                  onSelect={() => update("order", "stack")}
+                  title="In sequence"
+                  summary="Each story starts when the one before it has finished, from its branch, so the pull requests do not conflict. Follow it on the Schedule screen."
+                />
+                <OptionCard
+                  name="order"
+                  checked={!together && !stacked}
                   onSelect={() => update("order", "sequence")}
-                  title="One at a time"
-                  summary="The next story starts when the previous one finishes or waits for approval. Each still gets its own branch."
+                  title="Independently"
+                  summary="Each story starts from the base branch. They run side by side where every run has its own worktree, and in turn where not."
                 />
                 <OptionCard
                   name="order"
@@ -331,14 +339,14 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
                   summary={onThisMachine ? "Needs Cursor Cloud. These stories would share the checkouts on this machine." : "Each story starts now, with its own progress and approval. Cursor Cloud gives each one its own clone."}
                 />
               </div>
-              <ol className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={together ? "Stories started together" : "Story order"}>
+              <ol className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={stacked ? "Story order" : "Stories"}>
                 {storyKeys.map((key, index) => (
                   <li key={key} className="flex items-center gap-1.5">
                     <span className="chip font-mono">
-                      {together ? null : <span className="font-sans text-[10px] text-faint">{index + 1}</span>}
+                      {!stacked ? null : <span className="font-sans text-[10px] text-faint">{index + 1}</span>}
                       {key}
                     </span>
-                    {!together && index < storyKeys.length - 1 ? <span className="text-faint">→</span> : null}
+                    {stacked && index < storyKeys.length - 1 ? <span className="text-faint">→</span> : null}
                   </li>
                 ))}
               </ol>
@@ -458,7 +466,7 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="section-title">Choose the steps</p>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" className="btn px-2 py-1 text-xs" title="Only the code, its unit tests and a pull request. No analysis, no extra testing, no sub-tasks." onClick={() => update("steps", stepOverrides(modeDefaults, quickSteps))}>Quick change</button>
+                <button type="button" className="btn px-2 py-1 text-xs" title={`Only the code, its unit tests and a pull request. No analysis, no extra testing, nothing written to ${tracker}.`} onClick={() => update("steps", stepOverrides(modeDefaults, quickSteps))}>Quick change</button>
                 <button type="button" className="btn px-2 py-1 text-xs" onClick={() => update("steps", stepOverrides(modeDefaults, allSteps))}>Every step</button>
                 {stepsChanged ? <button type="button" className="btn btn-ghost px-2 py-1 text-xs" onClick={() => update("steps", {})}>Back to {mode?.label ?? "the mode"}</button> : null}
               </div>
@@ -467,6 +475,7 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
               catalog={catalog}
               steps={chosenSteps}
               onChange={(id, on) => update("steps", stepOverrides(modeDefaults, { ...modeDefaults, ...(draft.steps ?? {}), [id]: on }))}
+              trackerOff={draft.tracker === "off"}
               subtasksOff={draft.tracker === "off" ? `${tracker} is off for this run.` : draft.skipSubtasks ? "Written as local files (Advanced options)." : ""}
             />
             <p className="field-hint">You can still change the steps while the run is going: pause it, then use Change run.</p>
@@ -702,7 +711,7 @@ export function RunForm({ catalog, writtenStories, draft, update, command, busy,
           <p className={cx("text-xs", blocker && storyKeys.length ? "text-red-600 dark:text-red-400" : "text-muted")}>
             {blocker || (writing
               ? `${draft.publish ? `Publish to ${tracker}` : "Local story"} · ${draft.implementAfter ? mode?.label ?? "Full" : "Story only"}${toolsSummary ? ` · ${toolsSummary}` : ""}`
-              : `${draft.fromStory ? chosenStory?.summary ?? draft.fromStory : `${storyKeys.length} ${storyKeys.length === 1 ? "story" : "stories"}`}${together ? " · at the same time" : several && !sharedPullRequest ? " · one at a time" : ""} · ${mode?.label ?? ""} · into ${draft.base || defaultBranch}${toolsSummary ? ` · ${toolsSummary}` : ""}`)}
+              : `${draft.fromStory ? chosenStory?.summary ?? draft.fromStory : `${storyKeys.length} ${storyKeys.length === 1 ? "story" : "stories"}`}${together ? " · at the same time" : stacked ? " · in sequence" : ""} · ${mode?.label ?? ""} · into ${draft.base || defaultBranch}${toolsSummary ? ` · ${toolsSummary}` : ""}`)}
           </p>
           <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={busy || Boolean(blocker)}>
             {busy ? <Spinner size={15} /> : <PlayIcon size={14} />}

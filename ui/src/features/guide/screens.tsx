@@ -191,7 +191,10 @@ export const screenGuides: ScreenGuide[] = [
     benefit: "The same work you can start now can start later: a story, a bug investigation, a fix, or a pull request review. This machine has to stay on for it to start.",
     usage: [
       "Choose what to schedule, then the story keys, bug keys, or pull request links.",
-      "Pick a time, or one of the shortcuts.",
+      "Several stories are built one after another, in the order you type them. No epic is needed. Each starts from the branch of the one before unless you untick that.",
+      "Choose how far to take each story. Pull request only writes the code, its unit tests and the pull request, and nothing in the tracker.",
+      "Pick a time, one of the shortcuts, or Now.",
+      "A story that fails or waits for approval holds the rest back. Finish its run, or Skip it.",
       "Waiting items are listed and can be cancelled. Started, failed, and cancelled ones stay as history.",
     ],
   },

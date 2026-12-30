@@ -38,6 +38,8 @@ import { assertVisible, isAdminOnlyRoute, ownerFilter, requireAdmin, visibleTo }
 import { traceRoutes } from "./routes/traces.js";
 import { kafkaRoutes } from "./routes/kafka.js";
 import { receiptRoutes } from "./routes/receipts.js";
+import { sequenceRoutes } from "./routes/sequences.js";
+import { Sequences } from "../../features/sequences/index.js";
 import { logBugRoutes } from "./routes/log-bugs.js";
 import { testKitRoutes } from "./routes/test-kits.js";
 import { probeRunner } from "../../platform/traces/index.js";
@@ -122,7 +124,7 @@ import { outcomeOfError, outcomeOfRun } from "../../pipeline/intake/outcome.js";
 import { fileStore } from "../../pipeline/intake/store.js";
 import { keysFromWebhook, personFromWebhook, webhookAuthorized } from "../../pipeline/intake/webhook.js";
 import { parseArgs } from "../cli/args.js";
-import { applicationByProject, issueKeyRegExp } from "../../platform/config/index.js";
+import { applicationByProject, issueKeyRegExp, resolveWorkflow } from "../../platform/config/index.js";
 import { trackerForApplication } from "../../connectors/trackers/index.js";
 import { formatFieldValues, groomWithRuntime, refineWithRuntime, storyTemplate } from "../../pipeline/grooming/service.js";
 import { formatScore } from "../../pipeline/grooming/refine.js";
@@ -593,6 +595,51 @@ const epicRuns: EpicRuns | undefined = intake
     })
   : undefined;
 
+/** The run options of a request, refused now if it could not be started. */
+function checkRun(body: Record<string, unknown>) {
+  const options = bindStoryKey(optionsFromRequest(body, runtime), config.paths);
+  refuseOtherApplication(options.storyKeys);
+  guardRunInput(body, options);
+  return options;
+}
+
+// Stories built one after another, each an ordinary run of the person who asked for them.
+const asPerson = async <T>(owner: string | undefined, work: () => Promise<T>) => runAs(auth.enabled && owner ? await actorOf({ id: owner, name: owner, via: "sso", admin: false }) : undefined, work);
+const sequences = new Sequences({
+  stateDir: config.paths.stateDir,
+  start: (sequence, key, startFrom) =>
+    asPerson(sequence.owner, async () => {
+      const options = { ...bindStoryKey(optionsFromRequest({ ...sequence.body, stories: key, startFrom }, runtime), config.paths), source: "scheduled" as const, ...(sequence.owner ? { startedBy: sequence.owner } : {}) };
+      await guardUsage({}, options.account);
+      const { outcomes } = await acceptRuns(options);
+      return { ended: outcomes[0].then((outcome) => (outcome.kind === "failed" ? outcome.error : undefined)) };
+    }),
+  isActive: (key) => inflight.has(key) || activeElsewhere(config.paths.stateDir, key),
+  runOf: (key) => {
+    const state = loadState(config.paths.stateDir, key);
+    if (!state) return undefined;
+    const planned = state.plannedPhases ?? [];
+    const outcome = outcomeOfRun(state);
+    const stoppedFor = outcome.kind === "waiting" ? outcome.reason : state.error;
+    return {
+      finished: !stoppedFor && planned.length > 0 && planned.every((phase) => state.completedPhases.includes(phase)),
+      ...(stoppedFor ? { stoppedFor } : {}),
+      branch: state.branch,
+      pullRequests: state.pullRequests.flatMap((pr) => (pr.url ? [pr.url] : [])),
+      updatedAt: state.updatedAt,
+    };
+  },
+  merged: (sequence, key, urls) =>
+    asPerson(sequence.owner, async () => {
+      const app = applicationByProject(config.applications.filter((item) => item.enabled), key);
+      const scm = app && scmFor(app);
+      if (!scm?.pullRequestStatus) return false;
+      const states = await Promise.all(urls.map((url) => scm.pullRequestStatus!(url).then((found) => found.state, () => "")));
+      return states.every((state) => state === "MERGED");
+    }),
+  log: (line) => console.log(line),
+});
+
 const scheduler = new Scheduler(
   config.paths.stateDir,
   async (body, schedule) => {
@@ -612,6 +659,7 @@ const scheduler = new Scheduler(
 
 server.listen(port, () => {
   scheduler.begin();
+  sequences.begin();
   // A flow that was left recording is picked up again after a restart.
   probeRunner(config).start();
   console.log(`${config.product.name} listening on ${port}`);
@@ -963,6 +1011,7 @@ async function resumeSavedRun(id: string, body: Record<string, unknown>, options
  */
 async function postProtection(unit: CliOptions) {
   if (!config.privacy.reportInTracker || unit.tracker === "off") return;
+  if (resolveWorkflow(config.workflowConfig, unit.only, unit.skip, { enables: unit.enable }).tracker_comments === false) return;
   const record = privacy.get(unit.storyKey);
   if (!record) return;
   const signature = protectionSignature(record);
@@ -1079,7 +1128,7 @@ const refineJobs = new RefineJobs({
 });
 const runChats = fileRunChatStore(config.paths.stateDir);
 runChats.failInterrupted();
-const context: ServerContext = { runChat: { store: runChats, stateFor: (id) => stateForResume(config.paths.stateDir, id), isActive: (id) => inflight.has(id) || runKeys(id).some((key) => activeElsewhere(config.paths.stateDir, key)), restart: async (id, body) => { const accepted = await restartSavedRun(id, body); return { id: accepted.id, command: accepted.command }; } }, roadmaps, epicRuns, uiAudit, uiVerify, designLinks, dataGuide, adhoc, config, runtime, reviews, postingReviews, scenarios, usageReport, usageStore, usageEvents: (from) => usageStore.since(from), principalOf, send, readBody, failureStatus, userSettings, userCredentials, actors, qaRuns, refineJobs, refineHistory, userAlerts, settingsKey, historyDriver: config.history.driver === "off" ? "file" : config.history.driver };
+const context: ServerContext = { runChat: { store: runChats, stateFor: (id) => stateForResume(config.paths.stateDir, id), isActive: (id) => inflight.has(id) || runKeys(id).some((key) => activeElsewhere(config.paths.stateDir, key)), restart: async (id, body) => { const accepted = await restartSavedRun(id, body); return { id: accepted.id, command: accepted.command }; } }, roadmaps, epicRuns, sequences, checkRun, uiAudit, uiVerify, designLinks, dataGuide, adhoc, config, runtime, reviews, postingReviews, scenarios, usageReport, usageStore, usageEvents: (from) => usageStore.since(from), principalOf, send, readBody, failureStatus, userSettings, userCredentials, actors, qaRuns, refineJobs, refineHistory, userAlerts, settingsKey, historyDriver: config.history.driver === "off" ? "file" : config.history.driver };
 
 async function handleApi(request: http.IncomingMessage, response: http.ServerResponse, url: URL) {
   // Everything this request does sees only the application the person signed in to (all of them when there is no session application).
@@ -1107,7 +1156,7 @@ async function handleApi(request: http.IncomingMessage, response: http.ServerRes
     send(response, 200, { mode: security.secrets, findings });
     return;
   }
-  for (const route of [meRoutes, qaRoutes, workspaceRoutes, serviceRoutes, commandRoutes, kafkaRoutes, receiptRoutes, logBugRoutes, branchRoutes, testKitRoutes, timesheetRoutes, traceRoutes, refineRoutes, usageRoutes, scenarioRoutes, prReviewRoutes, runChatRoutes, insightRoutes, adhocRoutes, workRoutes, dataGuideRoutes, privacyRoutes, uiAuditRoutes, uiVerifyRoutes, designRoutes, roadmapRoutes, epicRunRoutes, aboutRoutes, policyRoutes, labelRoutes, stageModelRoutes]) if (await route(scopedContext, request, response, url)) return;
+  for (const route of [meRoutes, qaRoutes, workspaceRoutes, serviceRoutes, commandRoutes, kafkaRoutes, receiptRoutes, sequenceRoutes, logBugRoutes, branchRoutes, testKitRoutes, timesheetRoutes, traceRoutes, refineRoutes, usageRoutes, scenarioRoutes, prReviewRoutes, runChatRoutes, insightRoutes, adhocRoutes, workRoutes, dataGuideRoutes, privacyRoutes, uiAuditRoutes, uiVerifyRoutes, designRoutes, roadmapRoutes, epicRunRoutes, aboutRoutes, policyRoutes, labelRoutes, stageModelRoutes]) if (await route(scopedContext, request, response, url)) return;
   if (await referenceRoutes({ config: scoped, send, readBody, failureStatus, actor: (item) => principalOf(item).id }, request, response, url)) return;
   if (await epicRoutes({ config: scoped, runtime, send, readBody, failureStatus, actor: (item) => principalOf(item).id, canSee: (item, owner) => visibleTo(principalOf(item), owner), afterPublish: (applicationId, epicKey) => void roadmaps.publishIfNew(applicationId, epicKey).catch((error) => console.log(`Roadmap ${epicKey}: ${error instanceof Error ? error.message : String(error)}`)) }, request, response, url)) return;
   if (request.method === "GET" && url.pathname === "/api/me") {

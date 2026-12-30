@@ -20,6 +20,7 @@ export * from "./runs";
 export * from "./runChat";
 export * from "./scenarios";
 export * from "./schedule";
+export * from "./sequences";
 export * from "./settings";
 export * from "./credentials";
 export * from "./usage";

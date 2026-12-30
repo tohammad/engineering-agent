@@ -21,11 +21,18 @@ export const subtaskInfo: Array<{ id: string; step: string; title: "impact" | "d
   { id: "integration-testing-subtask", step: "integration-testing", title: "integration" },
 ];
 
-/** Just the code, its unit tests and a pull request: no analysis, no extra testing, no sub-tasks. */
-export const quickSteps: Record<string, boolean> = Object.fromEntries([...stepInfo.map((step) => step.id), ...subtaskInfo.map((item) => item.id)].map((id) => [id, id === "development" || id === "unit-tests" || id === "pr"]));
+/** What else a run writes to the tracker. */
+const trackerInfo = [
+  { id: "tracker-comments", label: "Comments", summary: "Progress, results and questions, as this installation posts them." },
+  { id: "tracker-updates", label: "Status, dates and fields", summary: "Kept up to date on the story as the run goes." },
+];
+const allIds = [...stepInfo, ...subtaskInfo, ...trackerInfo].map((item) => item.id);
 
-/** Every step and every sub-task on. */
-export const allSteps: Record<string, boolean> = Object.fromEntries([...stepInfo.map((step) => step.id), ...subtaskInfo.map((item) => item.id)].map((id) => [id, true]));
+/** Just the code, its unit tests and a pull request: no analysis, no extra testing, nothing written to the tracker. */
+export const quickSteps: Record<string, boolean> = Object.fromEntries(allIds.map((id) => [id, id === "development" || id === "unit-tests" || id === "pr"]));
+
+/** Every step, every sub-task and every tracker update on. */
+export const allSteps: Record<string, boolean> = Object.fromEntries(allIds.map((id) => [id, true]));
 
 export function modeSteps(catalog: Catalog, mode: string) {
   return catalog.modes.find((item) => item.id === (mode || "full"))?.steps ?? {};
@@ -60,6 +67,7 @@ const stageOrder = ["story_writing", "bug_investigation", "impact_analysis", "ga
 export function stagesFor(phases: Array<{ id: string; label: string }>, chosen: Record<string, boolean>, labels: Record<string, string>) {
   const off = new Set(stepInfo.filter((step) => step.id !== "unit-tests" && chosen[step.id] === false).map((step) => step.phase));
   if (off.has("pull_request")) off.add("gate_pr");
+  if (chosen["tracker-updates"] === false) off.add("tracker_closeout");
   const list = phases.filter((phase) => !off.has(phase.id));
   for (const step of stepInfo) {
     if (step.id !== "unit-tests" && chosen[step.id] && !list.some((phase) => phase.id === step.phase)) list.push({ id: step.phase, label: labels[step.phase] ?? step.phase });
@@ -76,10 +84,12 @@ interface ChecklistProps {
   done?: Set<string>;
   /** Sub-tasks are written as local files instead, or the tracker is off: they cannot be chosen. */
   subtasksOff?: string;
+  /** The run uses no tracker, so it writes nothing there. */
+  trackerOff?: boolean;
 }
 
 /** Ticks for each step of a run and for each tracker sub-task. */
-export function StepChecklist({ catalog, steps, onChange, done = new Set(), subtasksOff = "" }: ChecklistProps) {
+export function StepChecklist({ catalog, steps, onChange, done = new Set(), subtasksOff = "", trackerOff = false }: ChecklistProps) {
   const tracker = catalog.tracker.label;
   const titles = catalog.tracker.subtaskTitles as Record<string, string>;
   const box = (id: string, title: string, summary: string, disabled: boolean, finished: boolean) => (
@@ -101,6 +111,8 @@ export function StepChecklist({ catalog, steps, onChange, done = new Set(), subt
         <legend className="field-label mb-1">{tracker} sub-tasks</legend>
         {subtasksOff ? <p className="px-2 pb-1 text-xs text-muted">{subtasksOff}</p> : null}
         {subtaskInfo.map((item) => box(item.id, titles[item.title] ?? item.title, `Created when ${stepInfo.find((step) => step.id === item.step)?.label.toLowerCase()} runs.`, Boolean(subtasksOff) || !steps[item.step], done.has(item.id)))}
+        <p className="field-label mt-3 mb-1">Also written to {tracker}</p>
+        {trackerInfo.map((item) => box(item.id, item.label, item.summary, trackerOff, false))}
       </fieldset>
     </div>
   );

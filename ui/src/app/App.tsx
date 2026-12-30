@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, Catalog, attachReference, fetchReferenceLink, keepInLibrary, loadReferences, RunBrief, SavedRun, ScheduledRun, WrittenStorySummary, clearApplication, clearToken, createLogBug, deleteAttachment, loadCatalog, loadLog, loadMe, signOut, Me, loadRunEvents, loadRuns, loadSchedules, loadStories, loadAdhocList, cancelWork, pauseRun, previewRun, readApplication, readToken, resumeRun, saveApplication, saveToken, scanForSecrets, searchFiles, startRun, uploadAttachment } from "../api";
+import { ApiError, Catalog, attachReference, fetchReferenceLink, keepInLibrary, loadReferences, RunBrief, SavedRun, ScheduledRun, WrittenStorySummary, clearApplication, clearToken, createLogBug, createSequence, deleteAttachment, loadCatalog, loadLog, loadMe, signOut, Me, loadRunEvents, loadRuns, loadSchedules, loadStories, loadAdhocList, cancelWork, pauseRun, previewRun, readApplication, readToken, resumeRun, saveApplication, saveToken, scanForSecrets, searchFiles, startRun, uploadAttachment } from "../api";
 import type { ContextServices } from "../features/runs/form/context-types";
 import { ApplicationGate, ConnectScreen } from "./ConnectScreen";
 import { CostFlash } from "../features/costs/CostNotice";
@@ -477,6 +477,13 @@ export function App() {
         acknowledgeSecrets,
         acknowledgeUsage,
       };
+      if (draft.order === "stack" && !draft.planOnly && draft.intent === "implement" && !draft.fromStory && draft.pr !== "one" && parseKeys(draft.stories).length > 1) {
+        await createSequence(token, { ...payload, stack: true });
+        setFlash({ costs: costNotes, security: securityNotes });
+        setDraft((current) => ({ ...current, stories: "", context: "", notes: "", attachments: [], files: [] }));
+        showView("schedule");
+        return;
+      }
       const result = await startRun(token, payload);
       setFlash({ costs: costNotes, security: securityNotes });
       const ids = result.ids?.length ? result.ids : [result.id];
