@@ -34,3 +34,14 @@ test("the tracker says which account a comment will come from", async () => {
     globalThis.fetch = original;
   }
 });
+
+test("a tag becomes a mention, and an ordinary link or @ stays as it was", () => {
+  const inline = (line: string) => (markdownToAdf(prepareComment(line)) as { content: Array<{ content: unknown[] }> }).content[0].content;
+  assert.deepEqual(inline("Hi @[Dana Lee](accountid:712020:0a1b2c3d-aaaa-bbbb-cccc-0123456789ab), please decide."), [
+    { type: "text", text: "Hi " },
+    { type: "mention", attrs: { id: "712020:0a1b2c3d-aaaa-bbbb-cccc-0123456789ab", text: "@Dana Lee" } },
+    { type: "text", text: ", please decide." },
+  ]);
+  assert.deepEqual(inline("@Dana"), [{ type: "text", text: "@Dana" }]);
+  assert.ok(!JSON.stringify(inline("[Dana](https://example.com)")).includes("mention"));
+});

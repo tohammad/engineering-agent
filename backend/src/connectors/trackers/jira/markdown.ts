@@ -5,6 +5,7 @@
  * Two additions for reports that should look designed. A block between `:::panel success` (or info, warning, error, note) and `:::` becomes a
  * coloured panel. A block between `:::table` and `:::` made of pipe rows becomes a real table, its first row the header. `{status:green|TEXT}`
  * is a coloured label (green, yellow, red, blue, purple, neutral), and a line of three or more dashes is a rule.
+ * `@[Name](accountid:ID)` tags a person, who is notified.
  */
 type Node = Record<string, unknown>;
 
@@ -13,13 +14,15 @@ const text = (value: string, marks?: Node[]): Node => ({ type: "text", text: val
 /** Bold, inline code, status lozenges and links ([words](https://...) or a bare address) inside a line. */
 export function inline(line: string): Node[] {
   const nodes: Node[] = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\{status:(?:green|yellow|red|blue|purple|neutral)\|[^}]+\}|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s)`*]+[^\s)`*.,;:!?])/g;
+  const pattern = /(@\[[^\]\n]+\]\(accountid:[A-Za-z0-9:-]+\)|\*\*[^*]+\*\*|`[^`]+`|\{status:(?:green|yellow|red|blue|purple|neutral)\|[^}]+\}|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s)`*]+[^\s)`*.,;:!?])/g;
   let last = 0;
   for (const match of line.matchAll(pattern)) {
     if (match.index > last) nodes.push(text(line.slice(last, match.index)));
     const token = match[0];
     const lozenge = /^\{status:(\w+)\|([^}]+)\}$/.exec(token);
-    if (lozenge) nodes.push({ type: "status", attrs: { text: lozenge[2].trim().slice(0, 30), color: lozenge[1], localId: `status-${last}-${match.index}` } });
+    const mention = /^@\[([^\]]+)\]\(accountid:([^)]+)\)$/.exec(token);
+    if (mention) nodes.push({ type: "mention", attrs: { id: mention[2], text: `@${mention[1]}` } });
+    else if (lozenge) nodes.push({ type: "status", attrs: { text: lozenge[2].trim().slice(0, 30), color: lozenge[1], localId: `status-${last}-${match.index}` } });
     else if (token.startsWith("[")) {
       const parts = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token)!;
       nodes.push(text(parts[1], [{ type: "link", attrs: { href: parts[2] } }]));

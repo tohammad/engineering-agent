@@ -193,7 +193,7 @@ export function referenceCommands(example: string): CliCommand[] {
     {
       id: "comment",
       command: "npm run comment -- <KEY> --file=comment.md [--edit=<comment-id>] [--post]",
-      summary: "Post a markdown file as a comment on an issue, from the account whose token is in .env. Without --post it only shows the account and the comment. Text that looks like a secret or personal data is refused.",
+      summary: "Post a markdown file as a comment on an issue, from the account whose token is in .env. Without --post it only shows the account and the comment. Text that looks like a secret or personal data is refused. Write @[Name](accountid:ID) to tag a person.",
       examples: [`npm run comment -- ${example} --file=comment.md --post`],
     },
     {
