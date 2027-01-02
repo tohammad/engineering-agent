@@ -86,6 +86,8 @@ export interface IssueTracker {
   epicsWithActiveWork?(projectKeys: string[]): Promise<string[]>;
   /** Creates a comment written in markdown, or edits the one with this id. Returns its id. Editing does not notify watchers. */
   upsertRichComment?(key: string, markdown: string, commentId?: string): Promise<string>;
+  /** The account the token belongs to: who a comment or a change will appear to come from. */
+  currentUser?(): Promise<{ id: string; name: string }>;
   /** The id of this person's or this agent's comment on the issue that contains the marker text, newest first, or undefined. */
   findComment?(key: string, marker: string): Promise<string | undefined>;
   /** Everything under an epic: its stories, bugs and tests, and their sub-tasks. */

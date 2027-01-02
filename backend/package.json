@@ -21,6 +21,7 @@
     "isolation": "tsx src/interfaces/cli/isolation.ts",
     "pr-review": "tsx src/interfaces/cli/pr-review.ts",
     "groom": "tsx src/interfaces/cli/groom.ts",
+    "comment": "tsx src/interfaces/cli/comment.ts",
     "epic": "tsx src/interfaces/cli/epic.ts",
     "test-db": "tsx src/interfaces/cli/test-db.ts",
     "publish-docs": "tsx src/interfaces/cli/publish-docs.ts",

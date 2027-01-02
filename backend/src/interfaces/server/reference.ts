@@ -191,6 +191,12 @@ export function referenceCommands(example: string): CliCommand[] {
       examples: [`npm run groom -- ${example} --post`],
     },
     {
+      id: "comment",
+      command: "npm run comment -- <KEY> --file=comment.md [--edit=<comment-id>] [--post]",
+      summary: "Post a markdown file as a comment on an issue, from the account whose token is in .env. Without --post it only shows the account and the comment. Text that looks like a secret or personal data is refused.",
+      examples: [`npm run comment -- ${example} --file=comment.md --post`],
+    },
+    {
       id: "epic",
       command: 'npm run epic -- plan <file> --app=<id> [--epic=<KEY> | --new-epic="name"] [--publish] | publish <draft-id> | list | show <EPIC-KEY> | create "name"',
       summary: "Turn a requirement document (a page, deck, document or text) into stories under an epic. plan only drafts them; publish (or --publish) creates the epic and stories in the tracker. show lists everything under an epic.",

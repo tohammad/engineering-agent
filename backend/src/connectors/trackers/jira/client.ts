@@ -174,6 +174,11 @@ export function createJiraTracker(settings: TrackerSettings, env: NodeJS.Process
     return signedInAccountId;
   }
 
+  async function currentUser() {
+    const me = await jira("/rest/api/3/myself");
+    return { id: String(me.accountId ?? ""), name: String(me.displayName ?? "") };
+  }
+
   /**
    * Gives an issue to the signed-in account. Done after the issue exists, because a project's create screen may not
    * have an Assignee field, and an issue left unassigned is easy to lose in a board. A failure is logged and never
@@ -865,6 +870,7 @@ export function createJiraTracker(settings: TrackerSettings, env: NodeJS.Process
     replaceDescriptionBelowBlock,
     createdDates,
     upsertRichComment,
+    currentUser,
     findComment,
     updateDescription,
     rewriteIssue,
